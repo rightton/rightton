@@ -148,3 +148,17 @@ def test_older_file_with_epw_values_in_design_conditions_still_calculates():
     f = {x["key"]: x for x in out["fields"]}
     assert out["error"] is None and f["heating_outdoor_temp_f"]["origin"] == "entered"
     assert f["heating_outdoor_temp_f"]["note"] == src and f["humidity_difference_gr_lb"]["value"] == 20.0
+
+
+def test_denver_station_humidity_difference_matches_reference():
+    """Denver (725650) with no pinned values gives the reference engine's -28.8 gr/lb.
+
+    Hand calculation (OS-HPXML defaults.rb: humidity setpoint 45 % because the summer is dry):
+      p at 5413.4 ft = 14.696 x (1 - 6.8754e-6 x 5413.4)^5.2559 = 12.04 psia
+      pw at 75 F, 45 % = 0.45 x 0.4298 = 0.1934 psia
+      w_in = 0.62198 x 0.1934 / (12.04 - 0.1934) = 0.01016 lb/lb
+      (0.00605 - 0.01016) x 7000 = -28.8 gr/lb
+    """
+    f = {x["key"]: x for x in call("location", {"location": {"weather_station_id": "725650"}})["fields"]}
+    assert f["cooling_indoor_humidity_frac"]["value"] == 0.45
+    assert f["humidity_difference_gr_lb"]["value"] == approx(-28.8, abs_=0.05)

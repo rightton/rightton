@@ -1,10 +1,10 @@
 # Next steps
 
-State on 2026-11-18: SPEC.md build priorities 1 to 6 are built, and issues #1 to #9 have been worked
-(see "Issues #1 to #9" below; #9 still needs repository settings). `python -m pytest core` (333 tests),
+State on 2026-12-13: SPEC.md build priorities 1 to 6 are built, and issues #1 to #9 have been worked
+(see "Issues #1 to #9" below; #9 still needs repository settings). `python -m pytest core`,
 `python validation/compare.py` (129 snapshot houses, all pass, largest difference 0.00 %) and the browser
-end-to-end test (`app/tests/e2e.cjs`, desktop and phone) pass locally. House file format is now 1.1.0
-(`assemblies[].framing` and the `glazings` library); every 1.0 file still loads and calculates unchanged.
+end-to-end test (`app/tests/e2e.cjs`, desktop and phone) pass locally. House file format is now 1.2.0
+(1.1: `assemblies[].framing`, `glazings`; 1.2: `location.weather_file`); every 1.x file still loads.
 
 ## Issues #1 to #9: what is left
 
@@ -41,11 +41,6 @@ end-to-end test (`app/tests/e2e.cjs`, desktop and phone) pass locally. House fil
 
 ## Known gaps, most important first
 
-- **Station humidity difference vs the reference, Denver**: the NREL example pins the reference engine's
-  humidity difference, -28.8 gr/lb. RightTon's station path gives -21.9 gr/lb for the same station (725650,
-  indoor 45 % RH, 75 F) when the value is not pinned. Validation passes only because the example pins it.
-  Likely an altitude/pressure or rounding difference in `weather.design_conditions`; check against
-  OS-HPXML `hvac_sizing.rb` before trusting unpinned high-altitude stations. [CONFIRM]
 - **Files saved before format 1.2 that loaded an EPW file** keep the file's values as typed overrides
   (their humidity difference does not follow the cooling setpoint). The Location page says so and loading
   the EPW file again fixes it; there is no automatic conversion.
