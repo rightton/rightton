@@ -95,8 +95,8 @@ load ranges in the core and the results view. What is left in this group:
 - The printable report (Report page) prints through the browser (print or save as PDF). It has no
   page numbers or running header, and long surface tables run over several pages. [CONFIRM] in Safari.
 - Assemblies added from a ready-made preset (masonry walls) are copies; there is no "update from preset".
-- Scenario changes are edited as path/value rows. Friendlier pickers ("replace this assembly",
-  "add storm windows to these openings") would help homeowners.
+- Scenario pickers cover air sealing, replacing assemblies, new glazing and storm windows; anything else is
+  still a path/value row (e.g. insulating ducts, changing a setpoint, adding a heat pump).
 - The input-confidence card shows ranges for the baseline only, not for each scenario.
 - No floor-plan or DXF import (priority 7). `outline_ft` is carried in the format but unused.
 - Accessibility has had no audit beyond keyboard focus styles and labels. [CONFIRM] with a screen reader.

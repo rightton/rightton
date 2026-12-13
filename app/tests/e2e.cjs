@@ -268,6 +268,29 @@ function writeTestEpw(file) {
   await page.waitForSelector(".stat .delta.good");
   check(true, "selecting a scenario shows the change against the baseline");
 
+  // Scenario built with the guided pickers: low-e storms on two windows, and air sealing
+  await page.click('nav >> text="Scenarios"');
+  await page.click("text=+ Add scenario");
+  await page.waitForSelector("#quick-kind");
+  await page.selectOption("#quick-kind", "storm");
+  await page.selectOption('.quick-field select', "low_e");
+  const boxes = page.locator('.quick-targets input[type="checkbox"]');
+  await boxes.nth(0).check(); await boxes.nth(1).check();
+  await page.click('.quick-change button:has-text("Add 2 changes")');
+  await page.selectOption("#quick-kind", "ach50");
+  await page.fill('.quick-field input', "7");
+  await page.click('.quick-change button:has-text("Add this change")');
+  const says = await page.locator(".change-says").allTextContents();
+  check(says.length === 3 && says[0].includes("storm window → low-e") && says[2].includes("ACH50") && says[2].includes("→ 7"),
+    `guided changes are listed in plain words: ${says.join(" | ")}`);
+  await settled(page);
+  await page.click('nav >> text="Results"');
+  await settled(page);
+  const scnRow = page.locator("table.data tr", { hasText: "New scenario" });
+  await scnRow.waitFor();
+  const scnHeat = Number((await scnRow.locator("td").nth(1).textContent()).replace(/,/g, ""));
+  check(scnHeat > 0 && scnHeat < (await heating(page)), `the new scenario calculates and lowers the heating load (${scnHeat})`);
+
   // Custom glazing from an NFRC label: U 0.27 / SHGC 0.22, saved to the glazings library, saved, reopened, calculated
   await page.click('nav >> text="Openings"');
   await page.locator(".row", { hasText: "Window" }).first().click();

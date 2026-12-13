@@ -351,7 +351,7 @@ function Editors({ page, ctx, lib, out, sub, setSub, doc, pickEpw, go }: {
       intro: "What-if versions of the house: air sealing, insulation, new windows. Each is a short list of changes; results for all of them are compared on the Results page.",
       summary: (s) => { const r = out?.scenarios.find((x) => x.id === s.id); const base = out?.baseline; return `${(s.changes as Json[] | undefined)?.length ?? 0} change(s)${r?.result && base ? ` · heating ${fmt(r.result.building.heating_btuh - base.building.heating_btuh)} · cooling ${fmt(r.result.building.cooling_total_btuh - base.building.cooling_total_btuh)} Btu/h` : r?.error ? " · cannot be calculated" : ""}`; },
       primary: ["description", "cost_usd", "includes"], newItem: (_t, id) => ({ id, name: "New scenario", changes: [] }),
-      extra: (s, setS) => <ScenarioEditor scenario={s} setScenario={setS} house={house} /> });
+      extra: (s, setS) => <ScenarioEditor scenario={s} setScenario={setS} house={house} lib={lib} /> });
   }
 
   // page === "issues"

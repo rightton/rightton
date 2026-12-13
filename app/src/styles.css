@@ -293,3 +293,11 @@ table.ranges td { vertical-align: middle; }
   .report-head .disclaimer { background: none; }
   .report h3 { break-after: avoid; }
 }
+
+/* Scenario: guided changes */
+.quick-change { display: grid; gap: .5rem; margin: .6rem 0 1rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
+.quick-change > label, .quick-field { font-size: .84rem; font-weight: 600; display: grid; gap: .2rem; }
+.quick-change select, .quick-change input { max-width: 100%; }
+.quick-targets { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; }
+.quick-change .btn { justify-self: start; }
+.change-says { grid-column: 1 / -1; margin: 0; font-size: .86rem; font-weight: 600; }
