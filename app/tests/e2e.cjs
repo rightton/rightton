@@ -1,7 +1,9 @@
 // End-to-end check of the built app in headless Chromium:
 //   npm run build && npx vite preview --port 4173 &   then   node tests/e2e.cjs http://localhost:4173/
 // Uses the Playwright that is installed on the machine (not a project dependency).
-const { chromium } = require("playwright");
+// Browser: E2E_BROWSER=chromium (default) | firefox | webkit.
+const playwright = require("playwright");
+const browserName = process.env.E2E_BROWSER || "chromium";
 const fs = require("fs");
 const path = require("path");
 
@@ -28,7 +30,8 @@ function writeTestEpw(file) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await playwright[browserName].launch();
+  console.log(`browser: ${browserName}`);
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
@@ -122,9 +125,11 @@ function writeTestEpw(file) {
   check(true, "report lists design conditions with where each comes from");
   await page.emulateMedia({ media: "print" });
   check(await page.locator(".nav").isHidden() && await page.locator(".report-actions").isHidden(), "printing hides the navigation and the print button");
-  await page.pdf({ path: path.join(out, "report.pdf"), format: "Letter", printBackground: false });
-  const pdfSize = fs.statSync(path.join(out, "report.pdf")).size;
-  check(pdfSize > 20000, `report prints to PDF (${Math.round(pdfSize / 1024)} KB)`);
+  if (browserName === "chromium") { // page.pdf is Chromium-only
+    await page.pdf({ path: path.join(out, "report.pdf"), format: "Letter", printBackground: false });
+    const pdfSize = fs.statSync(path.join(out, "report.pdf")).size;
+    check(pdfSize > 20000, `report prints to PDF (${Math.round(pdfSize / 1024)} KB)`);
+  }
   await page.emulateMedia({ media: "screen" });
 
   await page.waitForFunction(() => document.querySelectorAll(".report .wall-section svg").length >= 3);
@@ -318,7 +323,7 @@ function writeTestEpw(file) {
   check((await page.locator(".row", { hasText: "Label test window" }).count()) === 1, "the glazing is listed under My glazings after reopening");
 
   // Phone layout: no sideways scrolling
-  const phone = await browser.newPage({ viewport: { width: 390, height: 800 }, isMobile: true });
+  const phone = await browser.newPage({ viewport: { width: 390, height: 800 }, ...(browserName === "firefox" ? {} : { isMobile: true }) });
   await phone.goto(url);
   await phone.waitForSelector(".stat-value", { timeout: 120000 });
   for (const tab of ["Results", "Rooms", "Assemblies", "Surfaces", "Openings", "Scenarios"]) {

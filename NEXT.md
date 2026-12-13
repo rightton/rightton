@@ -102,7 +102,8 @@ load ranges in the core and the results view. What is left in this group:
 - Accessibility has had no audit beyond keyboard focus styles and labels. [CONFIRM] with a screen reader.
 - The first load downloads about 15 MB (the Python runtime); it is cached afterwards. No offline
   (service worker) support yet.
-- End-to-end test covers one desktop and one phone viewport in Chromium only. [CONFIRM] Safari and Firefox.
+- End-to-end test runs in Chromium, Firefox and WebKit (Safari's engine) in CI; only Chromium is run locally
+  here. [CONFIRM] the first Firefox and WebKit CI runs pass.
 
 ## Housekeeping
 

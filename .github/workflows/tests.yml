@@ -22,6 +22,10 @@ jobs:
           for f in ../examples/*.rtn.*; do python -m rightton.validate "$f"; done
   app:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,11 +38,11 @@ jobs:
       - name: Type-check and build the web app
         run: npm run build
         working-directory: app
-      - name: End-to-end test in a headless browser
+      - name: End-to-end test in a headless browser (${{ matrix.browser }})
         working-directory: app
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps ${{ matrix.browser }}
           npx vite preview --port 4173 --strictPort &
           sleep 3
-          node tests/e2e.cjs http://localhost:4173/ "$RUNNER_TEMP"
+          E2E_BROWSER=${{ matrix.browser }} node tests/e2e.cjs http://localhost:4173/ "$RUNNER_TEMP"
