@@ -111,6 +111,27 @@ function writeTestEpw(file) {
   await settled(page);
   check((await page.locator("table.data tbody tr").count()) > 6, "opening a YAML file shows its scenarios and rooms");
 
+  // Printable report: disclaimer, loads, design conditions with origins, rooms, airflow, assemblies; prints to PDF
+  await page.click('nav >> text="Report"');
+  await page.waitForSelector(".report-head");
+  const rep = await page.locator(".report").innerText();
+  check(rep.includes("A homeowner planning estimate, not a design for permits or rebates") && rep.includes("for informational purposes only"),
+    "report carries the disclaimer and the informational-use wording");
+  check(rep.includes("Airflow by room") && rep.includes("Room by room") && rep.includes("Scenarios") && rep.includes("Parlor"), "report shows the room table, airflow and scenarios");
+  await page.waitForFunction(() => document.querySelectorAll(".report table")[0] && document.querySelector(".report")?.textContent?.includes("weather station"));
+  check(true, "report lists design conditions with where each comes from");
+  await page.emulateMedia({ media: "print" });
+  check(await page.locator(".nav").isHidden() && await page.locator(".report-actions").isHidden(), "printing hides the navigation and the print button");
+  await page.pdf({ path: path.join(out, "report.pdf"), format: "Letter", printBackground: false });
+  const pdfSize = fs.statSync(path.join(out, "report.pdf")).size;
+  check(pdfSize > 20000, `report prints to PDF (${Math.round(pdfSize / 1024)} KB)`);
+  await page.emulateMedia({ media: "screen" });
+
+  await page.waitForFunction(() => document.querySelectorAll(".report .wall-section svg").length >= 3);
+  check(true, "report draws the assembly sections");
+  await page.click('nav >> text="Results"');
+
+
   // Location: station values shown with their origin; a typed value overrides and survives loading an EPW file
   await page.click('nav >> text="Location"');
   const origin = (k) => page.locator(`.dc-row[data-key="${k}"]`).getAttribute("data-origin");
@@ -284,6 +305,11 @@ function writeTestEpw(file) {
     check(overflow <= 1, `phone: ${tab} fits the screen width (overflow ${overflow}px)`);
   }
 
+  // Phone: report fits
+  await phone.click('nav >> text="Report"');
+  await phone.waitForSelector(".report-head");
+  const repOverflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(repOverflow <= 1, `phone: report fits the screen width (overflow ${repOverflow}px)`);
   // Phone: airflow table fits
   await phone.click('nav >> text="Results"');
   await phone.waitForSelector(".airflow table");

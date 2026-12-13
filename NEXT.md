@@ -27,8 +27,6 @@ end-to-end test (`app/tests/e2e.cjs`, desktop and phone) pass locally. House fil
   calculated from lumber is not varied in the input-confidence ranges (a typed `framing_frac` is).
 - **#5**: brick thicknesses (8 and 12 in) are nominal; lime plaster uses the sand-aggregate plaster value
   [CONFIRM].
-- **#8 "prints with the report"**: the section drawing is kept in print styles, but the printable report
-  itself (priority 7) does not exist yet.
 - **#10 ground-source loop sizing** is recorded in SPEC.md "Later"; not started, by design.
 
 ## To put the web app online (needs a repository admin; an agent on a feature branch cannot do it)
@@ -94,7 +92,8 @@ load ranges in the core and the results view. What is left in this group:
 
 ### Interface (priority 6 leftovers and priority 7)
 
-- No printable report yet (priority 7); the page has basic print styles only.
+- The printable report (Report page) prints through the browser (print or save as PDF). It has no
+  page numbers or running header, and long surface tables run over several pages. [CONFIRM] in Safari.
 - Assemblies added from a ready-made preset (masonry walls) are copies; there is no "update from preset".
 - Scenario changes are edited as path/value rows. Friendlier pickers ("replace this assembly",
   "add storm windows to these openings") would help homeowners.

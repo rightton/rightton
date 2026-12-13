@@ -14,7 +14,7 @@ An open-source alternative to Manual J load calculation software, for informatio
 
 | | |
 | --- | --- |
-| [`app/`](app) | The web interface: house editor (rooms, assembly library with a layer builder, surfaces, openings, air and ducts, HVAC registers, equipment), results with a ranked component breakdown and a room-by-room view, scenario comparison, open and save house files. Desktop and phone. |
+| [`app/`](app) | The web interface: house editor (rooms, assembly library with a layer builder, surfaces, openings, air and ducts, HVAC registers, equipment), results with a ranked component breakdown, a room-by-room view and airflow by room, a printable report for a contractor, scenario comparison, open and save house files. Desktop and phone. |
 | [`core/`](core) | The calculation engine (Python, no dependencies). The only place load math lives. |
 | [`schema/`](schema), [`docs/FORMAT.md`](docs/FORMAT.md) | The house file format (`*.rtn.json`, `*.rtn.yaml`): an open, versioned format any tool can write. |
 | [`docs/FORMAT-GUIDE-FOR-LLMS.md`](docs/FORMAT-GUIDE-FOR-LLMS.md) | Paste this into any language model with a description of your house to get a house file. [How it was tested](docs/LLM-GUIDE-TEST.md). |

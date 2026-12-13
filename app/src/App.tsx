@@ -5,6 +5,7 @@ import { GlazingPicker } from "./components/GlazingPicker";
 import { LayerBuilder } from "./components/LayerBuilder";
 import { LocationPage, isOldEpwEntry } from "./components/LocationPage";
 import { RoomContents } from "./components/RoomContents";
+import { Report } from "./components/Report";
 import { ResultsView } from "./components/Results";
 import { ScenarioEditor } from "./components/ScenarioEditor";
 import { SectionEditor, type SectionProps } from "./components/SectionEditor";
@@ -13,9 +14,9 @@ import { fmt, humanize, itemSchema, num, pretty, resolve, schemaAt, setRootSchem
 import { emptyHouse, getIn, list, renameId, useHouse } from "./state";
 import type { CalcOutput, House, Json, Library, Obj, Ranges, Schema } from "./types";
 
-type Page = "results" | "location" | "rooms" | "assemblies" | "surfaces" | "openings" | "air" | "hvac" | "scenarios" | "issues";
+type Page = "results" | "report" | "location" | "rooms" | "assemblies" | "surfaces" | "openings" | "air" | "hvac" | "scenarios" | "issues";
 const PAGES: { key: Page; label: string }[] = [
-  { key: "results", label: "Results" }, { key: "location", label: "Location" }, { key: "rooms", label: "Rooms" },
+  { key: "results", label: "Results" }, { key: "report", label: "Report" }, { key: "location", label: "Location" }, { key: "rooms", label: "Rooms" },
   { key: "assemblies", label: "Assemblies" }, { key: "surfaces", label: "Surfaces" }, { key: "openings", label: "Openings" },
   { key: "air", label: "Air & ducts" }, { key: "hvac", label: "HVAC" }, { key: "scenarios", label: "Scenarios" }, { key: "issues", label: "Check" },
 ];
@@ -167,7 +168,8 @@ export function App() {
         {notice && <div className="notice" role="status">{notice}<button className="icon" aria-label="Dismiss" onClick={() => setNotice(null)}>×</button></div>}
         {engineError && <div className="card"><h3>The calculation engine could not start</h3><p>{engineError}</p><p className="muted">RightTon runs its calculations in your browser using WebAssembly. Try a current version of Chrome, Edge, Firefox or Safari.</p></div>}
         {page === "results" && <ResultsView out={out} busy={busy || !lib} ranges={ranges} />}
-        {ctx && lib && page !== "results" && <Editors page={page} ctx={ctx} lib={lib} out={out} sub={sub} setSub={(k, v) => setSub({ ...sub, [k]: v })} doc={doc} pickEpw={() => epwInput.current?.click()} go={setPage} />}
+        {page === "report" && lib && <Report out={out} ranges={ranges} house={house} lib={lib} />}
+        {ctx && lib && page !== "results" && page !== "report" && <Editors page={page} ctx={ctx} lib={lib} out={out} sub={sub} setSub={(k, v) => setSub({ ...sub, [k]: v })} doc={doc} pickEpw={() => epwInput.current?.click()} go={setPage} />}
         <footer className="foot">
           <p><strong>A homeowner planning estimate, not a design for permits or rebates.</strong> Where those require an ACCA-approved load calculation, a contractor must provide one. RightTon is a residential heating and cooling load calculator based on published open methods; its calculation is checked against NREL’s OpenStudio-HPXML.</p>
           <p className="about">An open-source alternative to Manual J load calculation software, for informational purposes only. Not affiliated with or approved by ACCA; Manual J® is a registered trademark of ACCA.</p>

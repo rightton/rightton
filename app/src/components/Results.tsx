@@ -4,11 +4,11 @@ import { useState } from "react";
 import { fmt, humanize, pretty } from "../schemaUtil";
 import type { CalcOutput, Component, Loads, RangeItem, Ranges, Result } from "../types";
 
-type Mode = "heating" | "sensible" | "latent";
-const MODES: { key: Mode; label: string; unit: string }[] = [
+export type Mode = "heating" | "sensible" | "latent";
+export const MODES: { key: Mode; label: string; unit: string }[] = [
   { key: "heating", label: "Heating", unit: "Btu/h" }, { key: "sensible", label: "Cooling: temperature", unit: "Btu/h" },
   { key: "latent", label: "Cooling: moisture", unit: "Btu/h" }];
-const comps = (l: Loads, m: Mode): Component[] => (m === "heating" ? l.heating_components : m === "sensible" ? l.cooling_sensible_components : l.cooling_latent_components);
+export const comps = (l: Loads, m: Mode): Component[] => (m === "heating" ? l.heating_components : m === "sensible" ? l.cooling_sensible_components : l.cooling_latent_components);
 const total = (l: Loads, m: Mode) => (m === "heating" ? l.heating_btuh : m === "sensible" ? l.cooling_sensible_btuh : l.cooling_latent_btuh);
 
 export function Bars({ items, compare, compareLabel }: { items: Component[]; compare?: Component[]; compareLabel?: string }) {
@@ -34,7 +34,7 @@ export function Bars({ items, compare, compareLabel }: { items: Component[]; com
   );
 }
 
-function Headline({ r, base, ranges }: { r: Result; base?: Result; ranges?: Ranges | null }) {
+export function Headline({ r, base, ranges }: { r: Result; base?: Result; ranges?: Ranges | null }) {
   const b = r.building;
   const c = !base && ranges ? ranges.combined.building : null;
   const likely = (m: "heating_btuh" | "cooling_sensible_btuh" | "cooling_latent_btuh" | "cooling_total_btuh", perTon = false) => c
@@ -126,7 +126,7 @@ export function Scenarios({ out, pick }: { out: CalcOutput; pick: (id: string | 
   );
 }
 
-function Guidance({ r }: { r: Result }) {
+export function Guidance({ r }: { r: Result }) {
   const s = r.sizing, inf = r.infiltration, d = r.design;
   return (
     <div className="two cards">
@@ -153,7 +153,7 @@ function Guidance({ r }: { r: Result }) {
   );
 }
 
-function Confidence({ out, r }: { out: CalcOutput; r: Result }) {
+export function Confidence({ out, r }: { out: CalcOutput; r: Result }) {
   const counts = { measured: 0, estimated: 0, default: 0 } as Record<string, number>;
   for (const i of out.stated_inputs) counts[i.confidence] = (counts[i.confidence] ?? 0) + 1;
   const grouped = new Map<string, { d: (typeof r.defaults_used)[number]; where: string[] }>();
@@ -182,7 +182,7 @@ const FIELD_LABELS: Record<string, string> = {
 const fieldLabel = (f: string) => FIELD_LABELS[f] ?? (/^layer /.test(f) ? f.charAt(0).toUpperCase() + f.slice(1) : humanize(f));
 const short = (n: number | null) => (n === null ? "" : Math.abs(n) >= 100 ? fmt(n) : String(Number(n.toPrecision(3))));
 
-function RangeCard({ ranges, r }: { ranges: Ranges | null; r: Result }) {
+export function RangeCard({ ranges, r }: { ranges: Ranges | null; r: Result }) {
   const [scope, setScope] = useState("building");
   const [all, setAll] = useState(false);
   if (!ranges) return <div className="card"><h3>How sure is this answer?</h3><p className="muted"><span className="spinner" /> Working out how far the loads move if the unmeasured inputs are off…</p></div>;
@@ -233,7 +233,7 @@ function RangeCard({ ranges, r }: { ranges: Ranges | null; r: Result }) {
   );
 }
 
-function Airflow({ r }: { r: Result }) {
+export function Airflow({ r }: { r: Result }) {
   const systems = (r.airflow ?? []).filter((a) => a.heating_cfm !== null || a.cooling_cfm !== null);
   if (!systems.length) return null;
   const cfm = (v: number | null) => (v === null ? "—" : fmt(v));
