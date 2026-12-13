@@ -258,3 +258,16 @@ table.ranges td { vertical-align: middle; }
   .card { padding: .85rem .8rem; } input[type="text"], select, textarea { font-size: 16px; }
 }
 @media print { .top-actions, .nav, .strip, .add-row { display: none !important; } .app { display: block; } .card, .stat { box-shadow: none; break-inside: avoid; } }
+
+/* Location: one weather source, and where each design condition comes from */
+.source-now { margin: .6rem 0 1rem; padding: .55rem .8rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--brand-soft); }
+.source-now.none { background: var(--warn-soft); color: var(--warn); }
+.link-btn { background: none; border: 0; padding: 0 0 0 .5rem; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; font-size: .85rem; }
+.dc-group { margin: 1rem 0 .3rem; font-size: .9rem; }
+.dc-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .8rem 1.2rem; }
+.dc-row { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.dc-row label { font-weight: 600; font-size: .88rem; }
+.dc-status { margin: 0; font-size: .8rem; color: var(--muted); }
+.origin.entered { color: var(--brand); font-weight: 600; }
+.origin.missing { color: var(--bad); font-weight: 600; }
+.warn-box { background: var(--warn-soft); color: var(--warn); border-radius: var(--radius); padding: .55rem .8rem; }

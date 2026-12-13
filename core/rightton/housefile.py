@@ -24,7 +24,7 @@ from . import data, ducts as duct_math, model as M, psychro, weather
 from .assemblies import Assembly, Layer
 from .framing import FramingShare, framing_share
 
-FORMAT_VERSION = "1.1.0"  # 1.1: assemblies[].framing, glazings library
+FORMAT_VERSION = "1.2.0"  # 1.1: assemblies[].framing, glazings library; 1.2: location.weather_file
 SUPPORTED_MAJOR = 1
 
 SECTION_LISTS = ("assemblies", "glazings", "zones", "rooms", "spaces", "surfaces", "openings", "equipment", "scenarios")
@@ -569,21 +569,36 @@ def opening_area_ft2(o: dict) -> float:
     return each * o.get("count", 1)
 
 
+def weather_source(location: dict) -> Optional[dict]:
+    """The weather record design conditions start from: location.weather_file, or the listed station named by
+    location.weather_station_id, or None when neither is given (design_conditions must then give the basics)."""
+    station_id = location.get("weather_station_id")
+    wf = location.get("weather_file")
+    if station_id is not None and wf is not None:
+        raise HouseFileError("location gives both weather_station_id and weather_file. Keep one weather source; "
+                             "use design_conditions to override single values.")
+    if wf is not None:
+        return {"wmo": "", "longitude_deg": 0.0, "monthly_avg_drybulb_f": [], **wf}
+    if station_id is None:
+        return None
+    station = data.weather_stations().get(str(station_id))
+    if station is None:
+        raise HouseFileError(
+            f'location.weather_station_id "{station_id}" is not in RightTon\'s station list. Use a listed station, '
+            "or remove it and give heating_outdoor_temp_f, cooling_outdoor_temp_f, daily_temp_range, "
+            "humidity_difference_gr_lb and latitude_deg under location.design_conditions.")
+    return station
+
+
 def _conditions(location: dict, default, custom_default) -> M.DesignConditions:
     dc = location.get("design_conditions", {})
-    station_id = location.get("weather_station_id")
     heat_sp = dc["heating_setpoint_f"] if "heating_setpoint_f" in dc else default("heating_setpoint_f", "house")
     cool_sp = dc["cooling_setpoint_f"] if "cooling_setpoint_f" in dc else default("cooling_setpoint_f", "house")
     k_soil = (dc["ground_conductivity_btu_hr_ft_f"] if "ground_conductivity_btu_hr_ft_f" in dc
               else default("ground_conductivity_btu_hr_ft_f", "house"))
     rh = dc.get("cooling_indoor_humidity_frac")
-    if station_id is not None:
-        station = data.weather_stations().get(str(station_id))
-        if station is None:
-            raise HouseFileError(
-                f'location.weather_station_id "{station_id}" is not in RightTon\'s station list. Use a listed station, '
-                "or remove it and give heating_outdoor_temp_f, cooling_outdoor_temp_f, daily_temp_range, "
-                "humidity_difference_gr_lb and latitude_deg under location.design_conditions.")
+    station = weather_source(location)
+    if station is not None:
         wanted = {f.name for f in dataclasses.fields(weather.Weather)}
         wx = weather.Weather(**{k: v for k, v in station.items() if k in wanted})
         if rh is None:
@@ -595,7 +610,7 @@ def _conditions(location: dict, default, custom_default) -> M.DesignConditions:
                   "humidity_difference_gr_lb", "latitude_deg")
         missing = [n for n in needed if n not in dc]
         if missing:
-            raise HouseFileError("location has no weather_station_id, so location.design_conditions must give: "
+            raise HouseFileError("location has no weather_station_id or weather_file, so location.design_conditions must give: "
                                  + ", ".join(missing) + ".")
         if rh is None:
             rh = default("cooling_indoor_humidity_frac", "house", 0.45 if dc["humidity_difference_gr_lb"] < 0 else 0.5)
@@ -639,6 +654,99 @@ def _conditions(location: dict, default, custom_default) -> M.DesignConditions:
         if key in dc:
             setattr(c, attr, dc[key])
     return c
+
+
+# Every design_conditions field, the DesignConditions attribute it sets, and its unit.
+CONDITION_FIELDS = (
+    ("heating_outdoor_temp_f", "heating_design_temp_f", "F"),
+    ("cooling_outdoor_temp_f", "cooling_design_temp_f", "F"),
+    ("daily_temp_range", "daily_temp_range", ""),
+    ("humidity_difference_gr_lb", "humidity_difference_grains", "gr/lb"),
+    ("latitude_deg", "latitude_deg", "deg"),
+    ("elevation_ft", "elevation_ft", "ft"),
+    ("heating_setpoint_f", "heating_setpoint_f", "F"),
+    ("cooling_setpoint_f", "cooling_setpoint_f", "F"),
+    ("cooling_indoor_humidity_frac", "humidity_setpoint_frac", "frac"),
+    ("ground_conductivity_btu_hr_ft_f", "ground_conductivity_btu_h_ft_f", "Btu/h-ft-F"),
+    ("cooling_outdoor_humidity_ratio_lb_lb", "cooling_humidity_ratio", "lb/lb"),
+    ("annual_average_temp_f", "annual_avg_drybulb_f", "F"),
+    ("ground_temp_winter_f", "ground_temp_winter_f", "F"),
+    ("ground_temp_summer_f", "ground_temp_summer_f", "F"),
+    ("weather_shielding_factor", "wsf", ""),
+)
+# Indoor choices: never supplied by a weather source.
+INDOOR_FIELDS = ("heating_setpoint_f", "cooling_setpoint_f", "cooling_indoor_humidity_frac",
+                 "ground_conductivity_btu_hr_ft_f")
+REQUIRED_WITHOUT_SOURCE = ("heating_outdoor_temp_f", "cooling_outdoor_temp_f", "daily_temp_range",
+                           "humidity_difference_gr_lb", "latitude_deg")
+
+
+def resolved_conditions(location: dict) -> dict:
+    """For each design-condition field: the value the calculation uses and where it comes from.
+
+    origin is "entered" (location.design_conditions), "station" / "weather_file" (the weather source),
+    "default" (a RightTon default or estimate) or "missing" (needed, nothing gives it). For an entered value,
+    "source_value" is what the weather source or default would have given instead (None if nothing would).
+    No load math here: it reports what _conditions decides.
+    """
+    location = location if isinstance(location, dict) else {}
+    raw_dc = location.get("design_conditions") if isinstance(location.get("design_conditions"), dict) else {}
+    loc = plain(location)
+    dc = loc.get("design_conditions") or {}
+    kind = ("weather_file" if loc.get("weather_file") is not None
+            else "station" if loc.get("weather_station_id") is not None else "none")
+    name = (loc.get("weather_file") or {}).get("city") if kind == "weather_file" else loc.get("weather_station_name")
+    out = {"source": {"kind": kind, "name": name}, "fields": [], "error": None}
+    if kind == "station" and str(loc["weather_station_id"]) in data.weather_stations():
+        st = data.weather_stations()[str(loc["weather_station_id"])]
+        out["source"]["name"] = f'{st["city"]}{", " + st["state"] if st.get("state") else ""}'
+
+    dflt = data.defaults()
+
+    def run(location_):
+        used: list[str] = []
+
+        def default(n, _applies_to, value=None):
+            used.append(n)
+            return dflt[n]["value"] if value is None else value
+
+        def custom_default(n, value, *_):
+            used.append(n)
+            return value
+        return _conditions(location_, default, custom_default), used
+
+    try:
+        c, used = run(loc)
+    except HouseFileError as e:
+        c, used, out["error"] = None, [], str(e)
+    # What the weather source and defaults alone would give (indoor choices kept, since they shape humidity).
+    base = None
+    try:
+        base, base_used = run({**loc, "design_conditions": {k: v for k, v in dc.items() if k in INDOOR_FIELDS}})
+    except HouseFileError:
+        base_used = []
+    for key, attr, unit in CONDITION_FIELDS:
+        entry = {"key": key, "unit": unit, "value": None if c is None else getattr(c, attr),
+                 "source_value": None, "origin": None, "note": ""}
+        if key in dc:
+            entry["origin"] = "entered"
+            rv = raw_dc.get(key)
+            if isinstance(rv, dict) and rv.get("source"):
+                entry["note"] = str(rv["source"])
+            if key in INDOOR_FIELDS:
+                entry["source_value"] = dflt[key]["value"] if key in dflt else None
+            elif base is not None:
+                entry["source_value"] = getattr(base, attr)
+        elif key in used or (kind == "none" and key not in REQUIRED_WITHOUT_SOURCE) or key in INDOOR_FIELDS:
+            entry["origin"] = "default"
+        elif kind != "none":
+            entry["origin"] = kind
+        else:
+            entry["origin"] = "missing"
+        if entry["origin"] == "default" and entry["value"] is None and key in dflt:
+            entry["value"] = dflt[key]["value"]
+        out["fields"].append(entry)
+    return out
 
 
 def _space_volumes(bldg: M.Building, h: dict, dflt, default) -> None:

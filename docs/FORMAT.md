@@ -98,6 +98,7 @@ older minor versions. A breaking change raises the major version and ships with 
 | --- | --- |
 | 1.0.0 | First published format. |
 | 1.1.0 | `assemblies[].framing` (lumber size and spacing; the framing share and cavity depth are calculated from it) and the `glazings` library (window U-factor and SHGC from labels, reused by id). Every 1.0 file is a valid 1.1 file. |
+| 1.2.0 | `location.weather_file`: the weather values read from an EPW file, used like a listed station. Before 1.2 the app copied EPW values into `design_conditions`, where they could not be told apart from values you typed and did not follow the cooling setpoint; such files still load and calculate as before. Every 1.1 file is a valid 1.2 file. |
 
 ## Checking a file
 
@@ -116,9 +117,9 @@ of numeric inputs) and `x-discriminator` are extra information that such librari
 <!-- BEGIN GENERATED: field-reference -->
 | Top-level field | Required | Meaning |
 | --- | --- | --- |
-| `format_version` | yes | Version of this format the file was written for, as MAJOR.MINOR.PATCH. This schema is 1.1.0. Readers accept any 1.x file. |
+| `format_version` | yes | Version of this format the file was written for, as MAJOR.MINOR.PATCH. This schema is 1.2.0. Readers accept any 1.x file. |
 | `project` |  | About the project. Never put a street address, an owner's name or other personal details here. |
-| `location` |  | Where the house is, as a weather station. There is no address field. |
+| `location` |  | Where the house is, as a weather station or a weather file. There is no address field. Use one weather source (weather_station_id or weather_file); values in design_conditions override it field by field. |
 | `assemblies` |  | Library of constructions (walls, roofs, ceilings, floors), each defined once and used by id from surfaces. |
 | `glazings` |  | Library of window glazings entered from labels or data sheets, each defined once and used by id from windows (glazing). Added in format 1.1. |
 | `zones` | yes | Zones: groups of rooms served and controlled together (one thermostat). At least one. |
@@ -146,17 +147,39 @@ About the project. Never put a street address, an owner's name or other personal
 
 ### location
 
-Where the house is, as a weather station. There is no address field.
+Where the house is, as a weather station or a weather file. There is no address field. Use one weather source (weather_station_id or weather_file); values in design_conditions override it field by field.
 
 | Field | Required | Type and unit | Meaning |
 | --- | --- | --- | --- |
-| `weather_station_id` |  | text | WMO number of the weather station, as text (e.g. "725650"). Supplies design conditions; see the station list in docs/FORMAT.md. Optional if design_conditions gives everything marked 'needed without a station'. |
+| `weather_station_id` |  | text | WMO number of the weather station, as text (e.g. "725650"). Supplies design conditions; see the station list in docs/FORMAT.md. Leave out when weather_file is given. Optional if design_conditions gives everything marked 'needed without a station'. |
 | `weather_station_name` |  | text | Station name, for people. |
-| `design_conditions` |  | object | Design conditions. Each value given here overrides the weather station's. |
+| `weather_file` |  | object | Weather data read from an EPW weather file, used exactly as a station from the station list is used. The app fills this in when you load an EPW file; by hand, copy the values from the file's header and data. Leave out when weather_station_id is given. |
+| `design_conditions` |  | object | Design conditions you choose or know better. Each value given here overrides the weather station's or weather file's value for that field; anything left out comes from the weather source, or from RightTon's defaults. |
+
+#### location > weather_file
+
+Weather data read from an EPW weather file, used exactly as a station from the station list is used. The app fills this in when you load an EPW file; by hand, copy the values from the file's header and data. Leave out when weather_station_id is given.
+
+| Field | Required | Type and unit | Meaning |
+| --- | --- | --- | --- |
+| `city` | yes | text | Place name from the file. |
+| `wmo` |  | text | WMO number from the file, as text. |
+| `source_file` |  | text | Name of the EPW file the values came from. |
+| `latitude_deg` | yes | number | Latitude, positive north. |
+| `longitude_deg` |  | number | Longitude, positive east. |
+| `elevation_ft` | yes | number | Elevation above sea level, ft. |
+| `heating_drybulb_f` | yes | number | 99 % heating design drybulb, F. |
+| `cooling_drybulb_f` | yes | number | 1 % cooling design drybulb, F. |
+| `daily_temp_range_f` | yes | number | Summer day-night temperature swing, F. |
+| `cooling_humidity_ratio` | yes | number | Outdoor moisture content at cooling design, lb water per lb dry air. |
+| `annual_avg_drybulb_f` | yes | number | Annual average drybulb, F. |
+| `monthly_avg_drybulb_f` |  | list | Monthly average drybulb, F, January first. |
+| `shallow_ground_monthly_f` | yes | list | Monthly shallow-ground temperature, F, January first. |
+| `wsf` | yes | number | ASHRAE 62.2 weather and shielding factor (no unit, about 0.4 to 0.7). |
 
 #### location > design_conditions
 
-Design conditions. Each value given here overrides the weather station's.
+Design conditions you choose or know better. Each value given here overrides the weather station's or weather file's value for that field; anything left out comes from the weather source, or from RightTon's defaults.
 
 | Field | Required | Type and unit | Meaning |
 | --- | --- | --- | --- |
@@ -877,8 +900,14 @@ Ids usable as `glazing` on a window.
 ## Weather stations
 
 About a thousand U.S. stations (NREL TMY3) are built in: see [WEATHER-STATIONS.md](WEATHER-STATIONS.md) for the
-list of ids. Any other location works by giving `location.design_conditions` instead (the web app can fill
-those in from an EPW weather file).
+list of ids. For any other place, load an EPW weather file (the web app stores it as `location.weather_file`),
+or give the basic values in `location.design_conditions` yourself.
+
+**One weather source, plus your overrides.** Give a station *or* a weather file, not both. Every value in
+`design_conditions` overrides that one field of the weather source; everything else comes from the source,
+and indoor choices you leave out (setpoints, indoor humidity, soil conductivity) use RightTon's defaults.
+Indoor humidity difference is worked out from the weather source and your cooling setpoint and indoor humidity,
+so it follows them; if you type `humidity_difference_gr_lb` yourself, it no longer does.
 
 ## Defaults
 

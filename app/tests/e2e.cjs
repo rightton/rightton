@@ -10,6 +10,22 @@ const out = process.argv[3] || "/tmp";
 const heating = async (p) => Number((await p.locator(".stat.heat .stat-value").textContent()).replace(/,/g, ""));
 const settled = (p) => p.waitForSelector(".status.ok, .status.bad", { timeout: 120000 });
 const check = (cond, what) => { console.log(`${cond ? "ok  " : "FAIL"} ${what}`); if (!cond) process.exitCode = 1; };
+// A fictional EPW weather file (same shape as core/tests/test_weather.py write_epw): 99 % heating -10 C = 14 F,
+// 1 % cooling 33 C = 91.4 F, at 1000 ft.
+function writeTestEpw(file) {
+  const lines = ["LOCATION,Testville,XX,USA,TEST,999999,40.0,-90.0,-6.0,304.8",
+    "DESIGN CONDITIONS,1,Test,,Heating,1,-12,-10,0,0,0,0,0,0,0,0,0,0,0,0,Cooling,7,12,34,24,33,23,32,22,0,0",
+    "TYPICAL/EXTREME PERIODS,0", "GROUND TEMPERATURES,0", "HOLIDAYS/DAYLIGHT SAVINGS,No,0,0,0", "COMMENTS 1,", "COMMENTS 2,",
+    "DATA PERIODS,1,1,Data,Sunday,1/1,12/31"];
+  const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let i = 0;
+  days.forEach((n, m) => { for (let d = 1; d <= n; d++) for (let h = 1; h <= 24; h++, i++) {
+    const t = 10 + 15 * Math.sin(2 * Math.PI * (i / 8760 - 0.3));
+    lines.push([2001, m + 1, d, h, 0, "x", t.toFixed(2), 0, 50, 101325, ...Array(11).fill(0), 3, ...Array(13).fill(0)].join(","));
+  } });
+  fs.writeFileSync(file, lines.join("\n") + "\n");
+  return file;
+}
 
 (async () => {
   const browser = await chromium.launch();
@@ -88,6 +104,54 @@ const check = (cond, what) => { console.log(`${cond ? "ok  " : "FAIL"} ${what}`)
   await page.waitForFunction(() => document.querySelector(".project-name").value.includes("1920s"));
   await settled(page);
   check((await page.locator("table.data tbody tr").count()) > 6, "opening a YAML file shows its scenarios and rooms");
+
+  // Location: station values shown with their origin; a typed value overrides and survives loading an EPW file
+  await page.click('nav >> text="Location"');
+  const origin = (k) => page.locator(`.dc-row[data-key="${k}"]`).getAttribute("data-origin");
+  const status = (k) => page.locator(`.dc-row[data-key="${k}"] .dc-status`).textContent();
+  await page.waitForSelector('.dc-row[data-key="heating_outdoor_temp_f"][data-origin="station"]');
+  check((await page.locator(".source-now").textContent()).includes("Houston"), "location shows the weather station in use");
+  check((await status("heating_outdoor_temp_f")).includes("From the weather station: 32.9"), "heating design temperature says it comes from the station (32.9 F)");
+  check((await origin("heating_setpoint_f")) === "default", "heating setpoint is marked as a RightTon default");
+  await page.fill("#dc-heating_outdoor_temp_f", "2");
+  await page.waitForSelector('.dc-row[data-key="heating_outdoor_temp_f"][data-origin="entered"]');
+  check((await status("heating_outdoor_temp_f")).includes("replaces the weather station’s 32.9"), "a typed value says which station value it replaces");
+  await page.fill("#dc-cooling_setpoint_f", "72");
+  await page.waitForSelector('.dc-row[data-key="cooling_setpoint_f"][data-origin="entered"]');
+  const epw = writeTestEpw(path.join(out, "testville.epw"));
+  await page.setInputFiles('input[type="file"][accept=".epw"]', epw);
+  await page.waitForSelector(".source-now.weather_file");
+  check((await page.locator(".notice").textContent()).includes("still override"), "loading an EPW file says which typed values still override it");
+  check((await page.locator("#f-weather_station_id-").inputValue()) === "", "loading a weather file clears the station choice");
+  await page.waitForSelector('.dc-row[data-key="cooling_outdoor_temp_f"][data-origin="weather_file"]');
+  check((await status("cooling_outdoor_temp_f")).includes("From the weather file: 91.4"), "cooling design temperature now comes from the weather file (91.4 F)");
+  check((await origin("heating_outdoor_temp_f")) === "entered" && (await page.locator("#dc-heating_outdoor_temp_f").inputValue()) === "2"
+    && (await status("heating_outdoor_temp_f")).includes("replaces the weather file’s 14"), "the typed heating temperature is kept and overrides the file's 14 F");
+  await page.screenshot({ path: path.join(out, "location-desktop.png"), fullPage: true });
+  await page.click('.dc-row[data-key="heating_outdoor_temp_f"] .link-btn');
+  await page.waitForSelector('.dc-row[data-key="heating_outdoor_temp_f"][data-origin="weather_file"]');
+  check(true, "\"use weather file value\" removes the override");
+  await settled(page);
+  const [dl3] = await Promise.all([page.waitForEvent("download"), page.click("button.primary")]);
+  const saved3 = path.join(out, "e2e-location.rtn.json");
+  await dl3.saveAs(saved3);
+  const loc3 = JSON.parse(fs.readFileSync(saved3, "utf8")).location;
+  check(loc3.weather_file && loc3.weather_file.heating_drybulb_f === 14 && loc3.weather_file.source_file === "testville.epw" && !("weather_station_id" in loc3)
+    && loc3.design_conditions && loc3.design_conditions.cooling_setpoint_f === 72 && !("heating_outdoor_temp_f" in loc3.design_conditions),
+    "saved file keeps the weather file separate from the one value typed (cooling setpoint 72)");
+
+  await page.setInputFiles('input[type="file"][accept=".json,.yaml,.yml"]', example);
+  await settled(page);
+  // The NREL example pins the reference engine's values; an entry equal to the station's says so
+  await page.setInputFiles('input[type="file"][accept=".json,.yaml,.yml"]', path.join(__dirname, "..", "..", "examples", "nrel-base-house.rtn.json"));
+  await settled(page);
+  await page.click('nav >> text="Location"');
+  await page.waitForSelector('.dc-row[data-key="cooling_outdoor_temp_f"][data-origin="entered"]');
+  await page.waitForFunction(() => document.querySelector('.dc-row[data-key="cooling_outdoor_temp_f"] .dc-status')?.textContent?.includes("same as the weather station"));
+  check(true, "an entered value equal to the station's is labelled \"same as the weather station\"");
+  await page.setInputFiles('input[type="file"][accept=".json,.yaml,.yml"]', example);
+  await page.waitForFunction(() => document.querySelector(".project-name").value.includes("1920s"));
+  await settled(page);
 
   // Layer builder: R-value comes from the Python core
   await page.click('nav >> text="Assemblies"');
@@ -194,8 +258,8 @@ const check = (cond, what) => { console.log(`${cond ? "ok  " : "FAIL"} ${what}`)
   await dl2.saveAs(saved2);
   const h2 = JSON.parse(fs.readFileSync(saved2, "utf8"));
   const g2 = (h2.glazings || []).find((g) => g.id === "label-test-window");
-  check(h2.format_version === "1.1.0" && g2 && g2.u_factor_btu_hr_ft2_f === 0.27 && g2.shgc === 0.22 && h2.openings.some((o) => o.glazing === "label-test-window"),
-    "saved file (format 1.1.0) holds the glazing and the window's reference to it");
+  check(h2.format_version === "1.2.0" && g2 && g2.u_factor_btu_hr_ft2_f === 0.27 && g2.shgc === 0.22 && h2.openings.some((o) => o.glazing === "label-test-window"),
+    "saved file (format 1.2.0) holds the glazing and the window's reference to it");
   await page.setInputFiles('input[type="file"][accept=".json,.yaml,.yml"]', saved2);
   await settled(page);
   check((await page.locator(".status.bad").count()) === 0 && (await heating(page)) > 0, `reopened file calculates (heating ${await heating(page)} Btu/h)`);
@@ -214,6 +278,13 @@ const check = (cond, what) => { console.log(`${cond ? "ok  " : "FAIL"} ${what}`)
     check(overflow <= 1, `phone: ${tab} fits the screen width (overflow ${overflow}px)`);
   }
 
+  // Phone: the location page with every field shown
+  await phone.click('nav >> text="Location"');
+  await phone.click("text=Show all fields and explanations");
+  await phone.waitForSelector('.dc-row[data-key="weather_shielding_factor"][data-origin="entered"]');
+  const locOverflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(locOverflow <= 1, `phone: location page with all design conditions fits the screen width (overflow ${locOverflow}px)`);
+  await phone.screenshot({ path: path.join(out, "location-phone.png"), fullPage: true });
   // Phone: the layer builder with a framed cavity fits too
   await phone.setInputFiles('input[type="file"][accept=".json,.yaml,.yml"]', example);
   await phone.waitForFunction(() => document.querySelector(".project-name").value.includes("1920s"));

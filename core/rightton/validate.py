@@ -455,7 +455,15 @@ def check_meaning(house: dict) -> list[Issue]:
     # Location
     loc = h.get("location") if isinstance(h.get("location"), dict) else {}
     dc = loc.get("design_conditions") if isinstance(loc.get("design_conditions"), dict) else {}
-    if loc.get("weather_station_id") is not None:
+    if loc.get("weather_station_id") is not None and loc.get("weather_file") is not None:
+        error("location", "gives both weather_station_id and weather_file. Keep one weather source; put single "
+                          "values you know better under design_conditions instead.")
+    elif loc.get("weather_file") is not None:
+        wf = loc["weather_file"] if isinstance(loc["weather_file"], dict) else {}
+        if all(isinstance(wf.get(k), (int, float)) for k in ("heating_drybulb_f", "cooling_drybulb_f")) \
+                and wf["heating_drybulb_f"] >= wf["cooling_drybulb_f"]:
+            error("location > weather_file", "heating_drybulb_f must be lower than cooling_drybulb_f.")
+    elif loc.get("weather_station_id") is not None:
         stations = data.weather_stations()
         if str(loc["weather_station_id"]) not in stations:
             error("location > weather_station_id",
@@ -466,8 +474,8 @@ def check_meaning(house: dict) -> list[Issue]:
         missing = [n for n in ("heating_outdoor_temp_f", "cooling_outdoor_temp_f", "daily_temp_range",
                                "humidity_difference_gr_lb", "latitude_deg") if n not in dc]
         if missing:
-            error("location", "there is no weather_station_id, so location > design_conditions must give: "
-                              + ", ".join(missing) + ". Or add a weather_station_id.")
+            error("location", "there is no weather_station_id or weather_file, so location > design_conditions must "
+                              "give: " + ", ".join(missing) + ". Or add a weather_station_id, or load a weather file.")
     if all(isinstance(dc.get(k), (int, float)) for k in ("heating_outdoor_temp_f", "cooling_outdoor_temp_f")) \
             and dc["heating_outdoor_temp_f"] >= dc["cooling_outdoor_temp_f"]:
         error("location > design_conditions", "heating_outdoor_temp_f (the cold winter design temperature) must be "

@@ -24,7 +24,7 @@ from . import data, engine, housefile
 from .housefile import HouseFileError, is_wrapped
 
 METRICS = ("heating_btuh", "cooling_sensible_btuh", "cooling_latent_btuh", "cooling_total_btuh")
-SKIP_KEYS = {"extensions", "scenarios", "outline_ft", "project", "format_version"}
+SKIP_KEYS = {"extensions", "scenarios", "outline_ft", "project", "format_version", "weather_file"}  # weather_file: like a station
 
 
 def _metrics(loads: engine.Loads) -> dict[str, float]:

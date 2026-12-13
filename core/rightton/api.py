@@ -199,9 +199,9 @@ def library() -> dict:
     }
 
 
-def design_conditions_from_epw(epw_text: str) -> dict:
-    """Read an EPW weather file (as text) and return fields for location.design_conditions,
-    each with its source, plus the station name."""
+def weather_file_from_epw(epw_text: str) -> dict:
+    """Read an EPW weather file (as text) and return it as a location.weather_file record: the same weather
+    values a listed station carries, so design conditions follow the house's setpoints like a station's do."""
     fd, path = tempfile.mkstemp(suffix=".epw")
     try:
         with os.fdopen(fd, "w", encoding="latin-1", newline="") as f:
@@ -209,30 +209,25 @@ def design_conditions_from_epw(epw_text: str) -> dict:
         wx = weather.read_epw(path)
     finally:
         os.unlink(path)
-    dc = weather.design_conditions(wx)
-    source = f"EPW weather file: {wx.city} (WMO {wx.wmo})"
+    rec = dataclasses.asdict(wx)
+    for k, digits in (("latitude_deg", 3), ("longitude_deg", 3), ("elevation_ft", 1), ("heating_drybulb_f", 2),
+                      ("cooling_drybulb_f", 2), ("daily_temp_range_f", 2), ("cooling_humidity_ratio", 5),
+                      ("annual_avg_drybulb_f", 2), ("wsf", 3)):
+        rec[k] = round(rec[k], digits)
+    for k in ("monthly_avg_drybulb_f", "shallow_ground_monthly_f"):
+        rec[k] = [round(v, 2) for v in rec[k]]
+    return {"weather_file": rec}
 
-    def q(value, digits):
-        return {"value": round(value, digits), "source": source, "confidence": "default"}
 
-    return {
-        "weather_station_name": wx.city,
-        "design_conditions": {
-            "heating_outdoor_temp_f": q(dc.heating_design_temp_f, 2), "cooling_outdoor_temp_f": q(dc.cooling_design_temp_f, 2),
-            "daily_temp_range": dc.daily_temp_range, "humidity_difference_gr_lb": q(dc.humidity_difference_grains, 1),
-            "latitude_deg": q(dc.latitude_deg, 2), "elevation_ft": q(dc.elevation_ft, 0),
-            "cooling_indoor_humidity_frac": q(dc.humidity_setpoint_frac, 2),
-            "cooling_outdoor_humidity_ratio_lb_lb": q(dc.cooling_humidity_ratio, 5),
-            "annual_average_temp_f": q(dc.annual_avg_drybulb_f, 1), "ground_temp_winter_f": q(dc.ground_temp_winter_f, 1),
-            "ground_temp_summer_f": q(dc.ground_temp_summer_f, 1), "weather_shielding_factor": q(dc.wsf, 2),
-        },
-    }
+def location(house: dict) -> dict:
+    """Each design condition the calculation will use, and where it comes from (see housefile.resolved_conditions)."""
+    return housefile.resolved_conditions(house.get("location") if isinstance(house, dict) else {})
 
 
 def call(name: str, payload_json: str) -> str:
     """Single text-in, text-out entry point: call one of the functions above by name."""
     functions = {"validate": validate, "calculate": calculate, "assembly": assembly, "sensitivity": sensitivity,
-                 "library": lambda _: library(), "design_conditions_from_epw": design_conditions_from_epw,
+                 "library": lambda _: library(), "weather_file_from_epw": weather_file_from_epw, "location": location,
                  "to_json": lambda p: housefile.dumps(housefile.loads(p["text"], p.get("format", "json"))),
                  "to_yaml": lambda house: housefile.dumps(house, "yaml")}
     try:

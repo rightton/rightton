@@ -41,6 +41,15 @@ end-to-end test (`app/tests/e2e.cjs`, desktop and phone) pass locally. House fil
 
 ## Known gaps, most important first
 
+- **Station humidity difference vs the reference, Denver**: the NREL example pins the reference engine's
+  humidity difference, -28.8 gr/lb. RightTon's station path gives -21.9 gr/lb for the same station (725650,
+  indoor 45 % RH, 75 F) when the value is not pinned. Validation passes only because the example pins it.
+  Likely an altitude/pressure or rounding difference in `weather.design_conditions`; check against
+  OS-HPXML `hvac_sizing.rb` before trusting unpinned high-altitude stations. [CONFIRM]
+- **Files saved before format 1.2 that loaded an EPW file** keep the file's values as typed overrides
+  (their humidity difference does not follow the cooling setpoint). The Location page says so and loading
+  the EPW file again fixes it; there is no automatic conversion.
+
 ### Things that affect answers
 
 Done on 2026-11-16 (see the commits and `data/README.md`): the U.S. TMY3 weather-station table (1,018

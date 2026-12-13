@@ -3,12 +3,13 @@ import YAML from "yaml";
 import { Field, ObjectForm, type Ctx } from "./components/Field";
 import { GlazingPicker } from "./components/GlazingPicker";
 import { LayerBuilder } from "./components/LayerBuilder";
+import { LocationPage, isOldEpwEntry } from "./components/LocationPage";
 import { RoomContents } from "./components/RoomContents";
 import { ResultsView } from "./components/Results";
 import { ScenarioEditor } from "./components/ScenarioEditor";
 import { SectionEditor, type SectionProps } from "./components/SectionEditor";
 import { engine } from "./engine";
-import { fmt, itemSchema, num, pretty, resolve, schemaAt, setRootSchema, slug } from "./schemaUtil";
+import { fmt, humanize, itemSchema, num, pretty, resolve, schemaAt, setRootSchema, slug } from "./schemaUtil";
 import { emptyHouse, getIn, list, renameId, useHouse } from "./state";
 import type { CalcOutput, House, Json, Library, Obj, Ranges, Schema } from "./types";
 
@@ -107,10 +108,17 @@ export function App() {
   const importEpw = async (file: File) => {
     try {
       const r = await engine.epw(await file.text());
-      const location = { ...((house.location as Obj) ?? {}), weather_station_name: r.weather_station_name, design_conditions: r.design_conditions as Json };
-      delete (location as Obj).weather_station_id;
+      const loc = { ...((house.location as Obj) ?? {}) };
+      // Keep what the person typed; drop values an older version copied in from a weather file.
+      const dc = Object.fromEntries(Object.entries((loc.design_conditions as Obj) ?? {}).filter(([, v]) => !isOldEpwEntry(v as Json)));
+      const kept = Object.keys(dc);
+      const location: Obj = { ...loc, weather_station_name: r.weather_file.city, weather_file: { ...r.weather_file, source_file: file.name } as Json };
+      if (kept.length) location.design_conditions = dc; else delete location.design_conditions;
+      delete location.weather_station_id;
       doc.update(["location"], location);
-      setNotice(`Design conditions read from ${file.name} (${r.weather_station_name}).`);
+      setNotice(`Weather file ${file.name} (${r.weather_file.city}) is now the weather source.` + (kept.length
+        ? ` ${kept.length} value${kept.length === 1 ? "" : "s"} you typed still override${kept.length === 1 ? "s" : ""} it: ${kept.map(humanize).join(", ")}.`
+        : ""));
     } catch (e) { setNotice(`Could not read ${file.name}: ${e instanceof Error ? e.message : e}`); }
   };
 
@@ -210,31 +218,7 @@ function Editors({ page, ctx, lib, out, sub, setSub, doc, pickEpw, go }: {
     : type === "skylight" ? { id, type: "skylight", surface, area_ft2: 8, u_factor_btu_hr_ft2_f: 0.6, shgc: 0.4 }
     : { id, type: "window", surface, count: 1, width_ft: 3, height_ft: 5, glazing: "double_clear_wood" };
 
-  if (page === "location") {
-    const loc = (house.location as Obj) ?? {};
-    const setLoc = (v: Obj) => doc.update(["location"], v);
-    const dcSchema = prop("location", "design_conditions");
-    return (
-      <div className="stack">
-        <div className="card">
-          <h2>Location</h2>
-          <p className="muted">RightTon needs the outdoor design conditions for your area. Pick the nearest weather station, load an EPW weather file for a closer one, or type the conditions in. There is no address field: the nearest station is all it needs.</p>
-          <div className="fields">
-            <Field name="weather_station_id" schema={resolve(root.properties!.location).properties!.weather_station_id} value={loc.weather_station_id} ctx={ctx}
-              onChange={(v) => { const n = { ...loc }; if (v === undefined) delete n.weather_station_id; else { n.weather_station_id = v; n.weather_station_name = lib.stations.find((s) => s.id === v)?.name ?? ""; } setLoc(n); }} />
-            <div className="field"><label>Another location</label><button className="btn" onClick={pickEpw}>Load an EPW weather file…</button>
-              <p className="help">Free EPW files for thousands of stations are published at climate.onebuilding.org. The file is read in your browser; only the design summary is kept in the house file.</p></div>
-          </div>
-        </div>
-        <div className="card">
-          <h3>Design conditions</h3>
-          <p className="muted">Leave blank to use the weather station’s values and RightTon’s defaults. Anything entered here overrides them.</p>
-          <ObjectForm schema={dcSchema} value={(loc.design_conditions as Obj) ?? {}} ctx={ctx} primary={["heating_outdoor_temp_f", "cooling_outdoor_temp_f", "daily_temp_range", "humidity_difference_gr_lb", "latitude_deg", "heating_setpoint_f", "cooling_setpoint_f"]}
-            onChange={(v) => { const n = { ...loc }; if (Object.keys(v).length) n.design_conditions = v; else delete n.design_conditions; setLoc(n); }} />
-        </div>
-      </div>
-    );
-  }
+  if (page === "location") return <LocationPage ctx={ctx} setLoc={(v) => doc.update(["location"], v)} pickEpw={pickEpw} />;
 
   if (page === "rooms") {
     return (

@@ -6,7 +6,7 @@ RightTon calculates heating and cooling design loads from the file. This guide i
 ## Output rules
 
 - Output a single YAML document (or JSON if asked) and nothing else inside the code block. File name `*.rtn.yaml`.
-- Start with `format_version: 1.1.0`.
+- Start with `format_version: 1.2.0`.
 - Use ONLY the field names in this guide. Unknown fields are errors. Every unit is in the field name
   (`area_ft2`, `height_ft`, `thickness_in`); never invent `area`, `height`, `r_value`.
 - US units. Numbers are bare numbers without units or quotes. Fractions (`_frac`) are 0 to 1, not percent.
@@ -22,7 +22,7 @@ RightTon calculates heating and cooling design loads from the file. This guide i
 ## Skeleton
 
 ```yaml
-format_version: 1.1.0
+format_version: 1.2.0
 project: {name: ..., description: ..., bedroom_count: 3}
 location: {weather_station_id: "725650"}       # or design_conditions, see below
 assemblies: [ ... ]     # constructions, each defined once
@@ -46,7 +46,11 @@ Required fields are marked `*`. Every item also accepts optional `name` and `not
 **project**: `name`, `description`, `notes`, `bedroom_count` (whole number), `created_with`.
 
 **location**: `weather_station_id` (text, in quotes, from the station table below), `weather_station_name`,
-`design_conditions`. If no listed station is near the house, omit `weather_station_id` and give at least
+`design_conditions`. Do not write `weather_file` yourself: the app fills it from an EPW file (fields `city`,
+`wmo`, `source_file`, `latitude_deg`, `longitude_deg`, `elevation_ft`, `heating_drybulb_f`, `cooling_drybulb_f`,
+`daily_temp_range_f`, `cooling_humidity_ratio`, `annual_avg_drybulb_f`, `monthly_avg_drybulb_f`,
+`shallow_ground_monthly_f`, `wsf`); when editing a file that has one, keep it and do not add a station id. Values in
+`design_conditions` override the station field by field; give only values you actually know. If no listed station is near the house, omit `weather_station_id` and give at least
 these five in `design_conditions`: `heating_outdoor_temp_f`, `cooling_outdoor_temp_f`, `daily_temp_range`
 (low | medium | high), `humidity_difference_gr_lb` (outdoor minus indoor moisture, grains per lb: about 40 to
 60 humid Gulf/Southeast, 20 to 35 Midwest/Northeast, negative in the dry West), `latitude_deg`.
@@ -370,7 +374,7 @@ A small one-story house: two rooms, vented attic, slab on grade, furnace and air
 
 ```yaml
 # guide-example
-format_version: 1.1.0
+format_version: 1.2.0
 project:
   name: Example two-room house
   bedroom_count: 1

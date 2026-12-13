@@ -48,7 +48,7 @@ export function refOptions(name: string, ctx: Ctx, owner?: Obj): Option[] | null
   }
 }
 
-function Select({ value, options, onChange, placeholder, id }: { value: string | undefined; options: Option[]; onChange: (v: string | undefined) => void; placeholder: string; id?: string }) {
+export function Select({ value, options, onChange, placeholder, id }: { value: string | undefined; options: Option[]; onChange: (v: string | undefined) => void; placeholder: string; id?: string }) {
   const groups = Array.from(new Set(options.map((o) => o.group ?? "")));
   const missing = value !== undefined && value !== "" && !options.some((o) => o.value === value);
   return (

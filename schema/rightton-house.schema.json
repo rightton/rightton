@@ -14,7 +14,7 @@
   "format_version": {
    "type": "string",
    "pattern": "^1\\.[0-9]+\\.[0-9]+$",
-   "description": "Version of this format the file was written for, as MAJOR.MINOR.PATCH. This schema is 1.1.0. Readers accept any 1.x file."
+   "description": "Version of this format the file was written for, as MAJOR.MINOR.PATCH. This schema is 1.2.0. Readers accept any 1.x file."
   },
   "project": {
    "type": "object",
@@ -46,19 +46,104 @@
   },
   "location": {
    "type": "object",
-   "description": "Where the house is, as a weather station. There is no address field.",
+   "description": "Where the house is, as a weather station or a weather file. There is no address field. Use one weather source (weather_station_id or weather_file); values in design_conditions override it field by field.",
    "properties": {
     "weather_station_id": {
      "type": "string",
-     "description": "WMO number of the weather station, as text (e.g. \"725650\"). Supplies design conditions; see the station list in docs/FORMAT.md. Optional if design_conditions gives everything marked 'needed without a station'."
+     "description": "WMO number of the weather station, as text (e.g. \"725650\"). Supplies design conditions; see the station list in docs/FORMAT.md. Leave out when weather_file is given. Optional if design_conditions gives everything marked 'needed without a station'."
     },
     "weather_station_name": {
      "type": "string",
      "description": "Station name, for people."
     },
+    "weather_file": {
+     "type": "object",
+     "description": "Weather data read from an EPW weather file, used exactly as a station from the station list is used. The app fills this in when you load an EPW file; by hand, copy the values from the file's header and data. Leave out when weather_station_id is given.",
+     "properties": {
+      "city": {
+       "type": "string",
+       "description": "Place name from the file."
+      },
+      "wmo": {
+       "type": "string",
+       "description": "WMO number from the file, as text."
+      },
+      "source_file": {
+       "type": "string",
+       "description": "Name of the EPW file the values came from."
+      },
+      "latitude_deg": {
+       "type": "number",
+       "description": "Latitude, positive north."
+      },
+      "longitude_deg": {
+       "type": "number",
+       "description": "Longitude, positive east."
+      },
+      "elevation_ft": {
+       "type": "number",
+       "description": "Elevation above sea level, ft."
+      },
+      "heating_drybulb_f": {
+       "type": "number",
+       "description": "99 % heating design drybulb, F."
+      },
+      "cooling_drybulb_f": {
+       "type": "number",
+       "description": "1 % cooling design drybulb, F."
+      },
+      "daily_temp_range_f": {
+       "type": "number",
+       "description": "Summer day-night temperature swing, F."
+      },
+      "cooling_humidity_ratio": {
+       "type": "number",
+       "description": "Outdoor moisture content at cooling design, lb water per lb dry air."
+      },
+      "annual_avg_drybulb_f": {
+       "type": "number",
+       "description": "Annual average drybulb, F."
+      },
+      "monthly_avg_drybulb_f": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 12,
+       "maxItems": 12,
+       "description": "Monthly average drybulb, F, January first."
+      },
+      "shallow_ground_monthly_f": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 12,
+       "maxItems": 12,
+       "description": "Monthly shallow-ground temperature, F, January first."
+      },
+      "wsf": {
+       "type": "number",
+       "description": "ASHRAE 62.2 weather and shielding factor (no unit, about 0.4 to 0.7)."
+      }
+     },
+     "required": [
+      "city",
+      "latitude_deg",
+      "elevation_ft",
+      "heating_drybulb_f",
+      "cooling_drybulb_f",
+      "daily_temp_range_f",
+      "cooling_humidity_ratio",
+      "annual_avg_drybulb_f",
+      "shallow_ground_monthly_f",
+      "wsf"
+     ],
+     "additionalProperties": false
+    },
     "design_conditions": {
      "type": "object",
-     "description": "Design conditions. Each value given here overrides the weather station's.",
+     "description": "Design conditions you choose or know better. Each value given here overrides the weather station's or weather file's value for that field; anything left out comes from the weather source, or from RightTon's defaults.",
      "properties": {
       "heating_outdoor_temp_f": {
        "$ref": "#/$defs/quantity",

@@ -44,8 +44,16 @@ class Engine {
   calculate = (house: unknown) => this.call<CalcOutput>("calculate", house);
   sensitivity = (house: unknown) => this.call<Ranges>("sensitivity", house);
   assembly = (asm: unknown) => this.call<AssemblyResult>("assembly", asm);
-  epw = (text: string) => this.call<{ weather_station_name: string; design_conditions: Record<string, unknown> }>("design_conditions_from_epw", text);
+  epw = (text: string) => this.call<{ weather_file: Record<string, unknown> & { city: string } }>("weather_file_from_epw", text);
+  location = (house: unknown) => this.call<ResolvedLocation>("location", house);
 }
+
+export type ConditionOrigin = "entered" | "station" | "weather_file" | "default" | "missing";
+export type ResolvedLocation = {
+  source: { kind: "station" | "weather_file" | "none"; name: string | null };
+  fields: { key: string; unit: string; value: number | string | null; source_value: number | string | null; origin: ConditionOrigin; note: string }[];
+  error: string | null;
+};
 
 export type AssemblyResult = {
   ok: boolean; error?: string; from_layers?: boolean; r_value?: number; u_factor?: number; r_value_sheltered?: number;

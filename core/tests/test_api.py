@@ -73,7 +73,7 @@ def test_assembly_layer_builder():
 
 def test_library_and_conversions():
     lib = call("library", {})
-    assert lib["format_version"] == "1.1.0" and len(lib["stations"]) >= 20 and lib["schema"]["title"]
+    assert lib["format_version"] == "1.2.0" and len(lib["stations"]) >= 20 and lib["schema"]["title"]
     text = (EXAMPLES / "old-house.rtn.yaml").read_text()
     as_json = call("to_json", {"text": text, "format": "yaml"})
     assert as_json == (EXAMPLES / "old-house.rtn.json").read_text()
@@ -82,11 +82,69 @@ def test_library_and_conversions():
     assert bad["ok"] is False and "not valid JSON" in bad["error"]
 
 
-def test_design_conditions_from_epw_text(tmp_path):
+def test_weather_file_from_epw_text(tmp_path):
     from test_weather import write_epw
     text = write_epw(tmp_path / "t.epw", lambda i: 10.0).read_text()
-    out = call("design_conditions_from_epw", text)
-    dc = out["design_conditions"]
-    assert out["weather_station_name"] == "Testville"
-    assert dc["heating_outdoor_temp_f"]["value"] == 14.0 and dc["cooling_outdoor_temp_f"]["value"] == 91.4
-    assert "EPW weather file" in dc["latitude_deg"]["source"] and dc["daily_temp_range"] == "medium"
+    wf = call("weather_file_from_epw", text)["weather_file"]
+    assert wf["city"] == "Testville" and wf["heating_drybulb_f"] == 14.0 and wf["cooling_drybulb_f"] == 91.4
+    assert len(wf["shallow_ground_monthly_f"]) == 12
+
+
+def test_weather_file_follows_cooling_setpoint(tmp_path):
+    """A weather file is used like a station, so indoor humidity follows the cooling setpoint.
+
+    Hand calculation at 1000 ft (p = 14.17 psia), 50 % RH indoors:
+      75 F: pv = 0.5 x 0.4298 = 0.2149 psia, w = 0.622 x 0.2149 / (14.17 - 0.2149) = 0.009579 lb/lb
+      72 F: pv = 0.5 x 0.3886 = 0.1943 psia, w = 0.622 x 0.1943 / (14.17 - 0.1943) = 0.008647 lb/lb
+    Moving the setpoint from 75 F to 72 F raises the humidity difference by
+      (0.009579 - 0.008647) x 7000 gr/lb = 6.5 gr/lb.
+    """
+    from test_weather import write_epw
+    wf = call("weather_file_from_epw", write_epw(tmp_path / "t.epw", lambda i: 10.0).read_text())["weather_file"]
+
+    def diff(setpoint_f):
+        loc = {"weather_file": wf, "design_conditions": {"cooling_setpoint_f": setpoint_f}}
+        fields = {f["key"]: f for f in call("location", {"location": loc})["fields"]}
+        return fields["humidity_difference_gr_lb"]["value"]
+    assert diff(72) - diff(75) == approx(6.5, abs_=0.15)
+
+
+def test_location_reports_where_each_value_comes_from():
+    out = call("location", {"location": {"weather_station_id": "725650", "design_conditions": {
+        "heating_outdoor_temp_f": {"value": 0, "source": "my notes"}, "cooling_setpoint_f": 72}}})
+    assert out["source"] == {"kind": "station", "name": "Denver Intl AP, CO"} and out["error"] is None
+    f = {x["key"]: x for x in out["fields"]}
+    # Entered values win, and say what the station would have given (Denver 99 % drybulb, data/weather_stations.json)
+    assert f["heating_outdoor_temp_f"]["origin"] == "entered" and f["heating_outdoor_temp_f"]["value"] == 0
+    assert f["heating_outdoor_temp_f"]["source_value"] == 6.8 and f["heating_outdoor_temp_f"]["note"] == "my notes"
+    assert f["cooling_outdoor_temp_f"]["origin"] == "station" and f["cooling_outdoor_temp_f"]["value"] == 91.76
+    assert f["cooling_setpoint_f"]["origin"] == "entered" and f["cooling_setpoint_f"]["source_value"] == 75.0
+    assert f["heating_setpoint_f"]["origin"] == "default" and f["heating_setpoint_f"]["value"] == 70.0
+
+
+def test_location_without_a_weather_source():
+    out = call("location", {"location": {"design_conditions": {"heating_outdoor_temp_f": 10}}})
+    f = {x["key"]: x for x in out["fields"]}
+    assert out["source"]["kind"] == "none" and "must give" in out["error"]
+    assert f["cooling_outdoor_temp_f"]["origin"] == "missing" and f["heating_outdoor_temp_f"]["origin"] == "entered"
+    assert f["weather_shielding_factor"]["origin"] == "default"
+
+
+def test_two_weather_sources_are_refused(tmp_path):
+    from test_weather import write_epw
+    wf = call("weather_file_from_epw", write_epw(tmp_path / "t.epw", lambda i: 10.0).read_text())["weather_file"]
+    out = call("location", {"location": {"weather_station_id": "725650", "weather_file": wf}})
+    assert "both weather_station_id and weather_file" in out["error"]
+
+
+def test_older_file_with_epw_values_in_design_conditions_still_calculates():
+    """Before 1.2 the app wrote EPW values into design_conditions; they now read as entered values."""
+    src = "EPW weather file: Testville (WMO 999999)"
+    dc = {"heating_outdoor_temp_f": {"value": 14.0, "source": src, "confidence": "default"},
+          "cooling_outdoor_temp_f": {"value": 91.4, "source": src, "confidence": "default"},
+          "daily_temp_range": "medium", "humidity_difference_gr_lb": {"value": 20.0, "source": src},
+          "latitude_deg": {"value": 40.0, "source": src}}
+    out = call("location", {"location": {"weather_station_name": "Testville", "design_conditions": dc}})
+    f = {x["key"]: x for x in out["fields"]}
+    assert out["error"] is None and f["heating_outdoor_temp_f"]["origin"] == "entered"
+    assert f["heating_outdoor_temp_f"]["note"] == src and f["humidity_difference_gr_lb"]["value"] == 20.0
