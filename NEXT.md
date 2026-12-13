@@ -87,9 +87,10 @@ load ranges in the core and the results view. What is left in this group:
   engine inputs as HPXML 5.0. Checked: read back by `validation/hpxml_reader.py` it gives the same loads
   for the examples and the 128 usable reference houses (CI test); the examples and all 128 pass
   HPXML.xsd and OpenStudio-HPXML's EPvalidator rules (`tools/check_hpxml.py`, run by hand: the schema
-  files are not kept in the repo). Not checked: running OpenStudio-HPXML itself on an exported file
-  (no OpenStudio here). [CONFIRM] by running it once. The SPEC's script that runs OpenStudio-HPXML on
-  exported files and compares is not built. What HPXML cannot carry is listed to the user as notes:
+  files are not kept in the repo). The reference engine itself also accepts the exported
+  examples and gives RightTon's loads, apart from the noted differences (validation/RESULTS.md, "HPXML
+  export run through the reference engine"; `validation/check_export.py` repeats it where OpenStudio is
+  installed). What HPXML cannot carry is listed to the user as notes:
   custom airflow per ton, zone-to-zone transfer, per-room ceiling heights, zone setpoints, infiltration
   shares, buffer-space temperature overrides, negative equipment latent heat, temperature-blend spaces in
   detached houses, supply registers. Equipment type/fuel/efficiency, bedrooms and year built are

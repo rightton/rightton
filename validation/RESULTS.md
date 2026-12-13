@@ -127,6 +127,29 @@ sizing, equipment capacity selection, and the tabulated default duct loads.
 - `core/rightton/airflow.py`: ERV/HRV effectiveness is a direct input; the
   reference derives it from rated recovery efficiency and fan power.
 
+## HPXML export run through the reference engine
+
+Checked 2026-12-13 with the same OpenStudio 3.11.0 and OpenStudio-HPXML fb18723:
+each example house file was exported with `rightton.hpxml_export`, the reference
+engine was run on the exported file, and its loads were compared with RightTon's
+loads for the original house file (`validation/check_export.py`). The reference
+engine accepted all three files.
+
+| House | Heating, reference / RightTon (Btu/h) | Cooling sensible | Cooling latent |
+| --- | --- | --- | --- |
+| NREL base house | 41,543 / 41,543 | 27,993 / 27,993 | 265 / 265 |
+| Brick bungalow (fictional) | 50,592 / 50,596 | 23,318 / 23,315 | 3,468 / 3,467 |
+| Old house (fictional) | 41,516 / 41,516 | 42,119 / 40,934 | 6,062 / 4,862 |
+
+The old house differs only where the export's notes say it will, and by the
+amounts a read-back of the file through `hpxml_reader.py` predicts: its open
+porch (a temperature-blend space RightTon models and HPXML cannot hold in a
+detached house) is written as outdoors, which raises cooling through the walls,
+doors and windows next to it; and its dehumidifier's moisture removal
+(-1,200 Btu/h latent) cannot be written, because HPXML internal gains cannot be
+negative. Its 1,800 Btu/h of equipment heat moves from RightTon's equipment line
+to internal gains without changing the total.
+
 ## How to reproduce
 
 Without the reference engine (what the test suite and CI do), using the committed
@@ -144,6 +167,12 @@ validation/run_reference.sh /path/to/OpenStudio-HPXML /tmp/refout 4
 
 ```bash
 python validation/compare.py --reference-dir /tmp/refout --epw-dir /path/to/OpenStudio-HPXML/weather --snapshot
+```
+
+To check the HPXML export the same way:
+
+```bash
+python validation/check_export.py /path/to/OpenStudio-HPXML /tmp/exportcheck
 ```
 
 A change to load math is not done until this still passes. If it cannot pass,
