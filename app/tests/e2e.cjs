@@ -11,6 +11,10 @@ const url = process.argv[2] || "http://localhost:4173/";
 const out = process.argv[3] || "/tmp";
 const heating = async (p) => Number((await p.locator(".stat.heat .stat-value").textContent()).replace(/,/g, ""));
 const settled = (p) => p.waitForSelector(".status.ok, .status.bad", { timeout: 120000 });
+// For a width failure: the deepest elements that stick out past the right edge of the screen.
+const widest = (p) => p.evaluate(() => [...document.querySelectorAll("body *")]
+  .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1 && ![...e.children].some((c) => c.getBoundingClientRect().right > window.innerWidth + 1))
+  .slice(0, 4).map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join(".")} (${Math.round(e.getBoundingClientRect().right)}px)`).join(", "));
 const check = (cond, what) => { console.log(`${cond ? "ok  " : "FAIL"} ${what}`); if (!cond) process.exitCode = 1; };
 // A fictional EPW weather file (same shape as core/tests/test_weather.py write_epw): 99 % heating -10 C = 14 F,
 // 1 % cooling 33 C = 91.4 F, at 1000 ft.
@@ -342,7 +346,7 @@ function writeTestEpw(file) {
   await phone.click('nav >> text="Report"');
   await phone.waitForSelector(".report-head");
   const repOverflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  check(repOverflow <= 1, `phone: report fits the screen width (overflow ${repOverflow}px)`);
+  check(repOverflow <= 1, `phone: report fits the screen width (overflow ${repOverflow}px)${repOverflow > 1 ? " widest: " + await widest(phone) : ""}`);
   // Phone: airflow table fits
   await phone.click('nav >> text="Results"');
   await phone.waitForSelector(".airflow table");

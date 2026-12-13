@@ -36,7 +36,8 @@ def test_rooms_without_a_register_get_no_air_and_the_others_carry_it():
     """Registers in a and b only. Heating 720 cfm: a = 720 x 12/18 = 480, b = 720 x 6/18 = 240 cfm.
     Cooling 540 cfm: a = b = 540 x 6/12 = 270 cfm. Furnace default 240 cfm/ton gives 480 cfm heating."""
     [a] = room_airflows(building(heating_cfm_per_ton=360.0, supply_rooms=["a", "b"]), ZONE, ROOMS)
-    assert a.rooms == approx({"a": (480.0, 270.0), "b": (240.0, 270.0)}) and a.rooms_without_register == ["c"]
+    assert set(a.rooms) == {"a", "b"} and a.rooms_without_register == ["c"]
+    assert a.rooms["a"] == approx((480.0, 270.0)) and a.rooms["b"] == approx((240.0, 270.0))
     [f] = room_airflows(building(supply_rooms=["a", "b"]), ZONE, ROOMS)
     assert f.heating_cfm == 480.0  # 240 cfm/ton x 2 tons
 

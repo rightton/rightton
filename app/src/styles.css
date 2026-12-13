@@ -274,7 +274,10 @@ table.ranges td { vertical-align: middle; }
 .airflow tr.total td { font-weight: 700; border-top: 1px solid var(--line); }
 
 /* Printable report */
-.report { display: grid; gap: 1rem; }
+.report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.report > *, .report-bars > *, .report-assembly { min-width: 0; }
+.report-assembly svg { max-width: 100%; height: auto; }
+.report-head h1 { overflow-wrap: anywhere; }
 .report-actions { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; }
 .report-actions p { margin: 0; }
 .report-head h1 { margin: 0 0 .2rem; font-size: 1.45rem; }
