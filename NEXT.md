@@ -97,7 +97,8 @@ load ranges in the core and the results view. What is left in this group:
 - Assemblies added from a ready-made preset (masonry walls) are copies; there is no "update from preset".
 - Scenario pickers cover air sealing, replacing assemblies, new glazing and storm windows; anything else is
   still a path/value row (e.g. insulating ducts, changing a setpoint, adding a heat pump).
-- The input-confidence card shows ranges for the baseline only, not for each scenario.
+- Scenario load ranges are worked out when a scenario is picked on the Results page (a few seconds each);
+  the scenario table and the report show ranges for the baseline only.
 - No floor-plan or DXF import (priority 7). `outline_ft` is carried in the format but unused.
 - Accessibility has had no audit beyond keyboard focus styles and labels. [CONFIRM] with a screen reader.
 - The first load downloads about 15 MB (the Python runtime); it is cached afterwards. No offline

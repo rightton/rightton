@@ -167,7 +167,7 @@ export function App() {
       <main className="main">
         {notice && <div className="notice" role="status">{notice}<button className="icon" aria-label="Dismiss" onClick={() => setNotice(null)}>×</button></div>}
         {engineError && <div className="card"><h3>The calculation engine could not start</h3><p>{engineError}</p><p className="muted">RightTon runs its calculations in your browser using WebAssembly. Try a current version of Chrome, Edge, Firefox or Safari.</p></div>}
-        {page === "results" && <ResultsView out={out} busy={busy || !lib} ranges={ranges} />}
+        {page === "results" && <ResultsView out={out} busy={busy || !lib} ranges={ranges} house={house} />}
         {page === "report" && lib && <Report out={out} ranges={ranges} house={house} lib={lib} />}
         {ctx && lib && page !== "results" && page !== "report" && <Editors page={page} ctx={ctx} lib={lib} out={out} sub={sub} setSub={(k, v) => setSub({ ...sub, [k]: v })} doc={doc} pickEpw={() => epwInput.current?.click()} go={setPage} />}
         <footer className="foot">

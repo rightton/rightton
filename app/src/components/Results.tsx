@@ -1,6 +1,7 @@
 // Results: headline loads, ranked component breakdown, room-by-room view, sizing
 // guidance, input confidence. Every number shown comes from the Python core.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { engine } from "../engine";
 import { fmt, humanize, pretty } from "../schemaUtil";
 import type { CalcOutput, Component, Loads, RangeItem, Ranges, Result } from "../types";
 
@@ -36,7 +37,7 @@ export function Bars({ items, compare, compareLabel }: { items: Component[]; com
 
 export function Headline({ r, base, ranges }: { r: Result; base?: Result; ranges?: Ranges | null }) {
   const b = r.building;
-  const c = !base && ranges ? ranges.combined.building : null;
+  const c = ranges ? ranges.combined.building : null;
   const likely = (m: "heating_btuh" | "cooling_sensible_btuh" | "cooling_latent_btuh" | "cooling_total_btuh", perTon = false) => c
     ? <span className="stat-range" title="Range from inputs that were not measured; see “How sure is this answer?” below">likely {fmt(c[m].low / (perTon ? 12000 : 1), perTon ? 1 : 0)} – {fmt(c[m].high / (perTon ? 12000 : 1), perTon ? 1 : 0)}</span> : null;
   const d = (now: number, was?: number) => was === undefined || Math.abs(now - was) < 0.5 ? null
@@ -259,9 +260,19 @@ export function Airflow({ r }: { r: Result }) {
   );
 }
 
-export function ResultsView({ out, busy, ranges }: { out: CalcOutput | null; busy: boolean; ranges: Ranges | null }) {
+export function ResultsView({ out, busy, ranges, house }: { out: CalcOutput | null; busy: boolean; ranges: Ranges | null; house?: unknown }) {
   const [mode, setMode] = useState<Mode>("heating");
   const [scenario, setScenario] = useState<string | null>(null);
+  const [scnRanges, setScnRanges] = useState<{ id: string; out: CalcOutput; ranges: Ranges } | null>(null);
+  const pickedOk = !!(scenario && out?.scenarios.find((s) => s.id === scenario && s.result));
+  useEffect(() => {
+    if (!pickedOk || !out || !house || (scnRanges && scnRanges.id === scenario && scnRanges.out === out)) return;
+    let live = true;
+    const id = scenario!;
+    const t = setTimeout(() => engine.scenarioSensitivity(house, id).then((r) => live && setScnRanges({ id, out, ranges: r })).catch(() => undefined), 300);
+    return () => { live = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scenario, out, pickedOk]);
   if (!out) return <div className="card"><p className="muted">{busy ? "Starting the calculation engine (this takes a few seconds the first time)…" : "No results yet."}</p></div>;
   if (!out.baseline) return (
     <div className="card"><h3>The house file has problems</h3><p className="muted">Fix these and the results appear here.</p>
@@ -269,6 +280,7 @@ export function ResultsView({ out, busy, ranges }: { out: CalcOutput | null; bus
   );
   const picked = out.scenarios.find((s) => s.id === scenario && s.result);
   const r = picked?.result ?? out.baseline;
+  const shownRanges = picked ? (scnRanges && scnRanges.id === picked.id && scnRanges.out === out ? scnRanges.ranges : null) : ranges;
   return (
     <div className="results">
       {out.scenarios.length > 0 && (
@@ -277,7 +289,7 @@ export function ResultsView({ out, busy, ranges }: { out: CalcOutput | null; bus
             <option value="">Baseline (the house as it is)</option>{out.scenarios.filter((s) => s.result).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>{picked && <span className="muted">changes shown against the baseline</span>}</div>
       )}
-      <Headline r={r} base={picked ? out.baseline : undefined} ranges={ranges} />
+      <Headline r={r} base={picked ? out.baseline : undefined} ranges={shownRanges} />
       <div className="card">
         <div className="card-head"><h3>Where the load comes from</h3>
           <div className="seg">{MODES.map((m) => <button key={m.key} className={mode === m.key ? "on" : ""} onClick={() => setMode(m.key)}>{m.label}</button>)}</div></div>
@@ -288,7 +300,7 @@ export function ResultsView({ out, busy, ranges }: { out: CalcOutput | null; bus
       <Rooms r={r} />
       <Guidance r={r} />
       <Airflow r={r} />
-      {!picked && <RangeCard ranges={ranges} r={r} />}
+      <RangeCard ranges={shownRanges} r={r} />
       <Confidence out={out} r={r} />
     </div>
   );

@@ -43,6 +43,7 @@ class Engine {
   library = () => this.call<Library>("library", {});
   calculate = (house: unknown) => this.call<CalcOutput>("calculate", house);
   sensitivity = (house: unknown) => this.call<Ranges>("sensitivity", house);
+  scenarioSensitivity = (house: unknown, scenario: string) => this.call<Ranges>("scenario_sensitivity", { house, scenario });
   assembly = (asm: unknown) => this.call<AssemblyResult>("assembly", asm);
   epw = (text: string) => this.call<{ weather_file: Record<string, unknown> & { city: string } }>("weather_file_from_epw", text);
   location = (house: unknown) => this.call<ResolvedLocation>("location", house);

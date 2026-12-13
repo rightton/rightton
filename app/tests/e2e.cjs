@@ -272,6 +272,11 @@ function writeTestEpw(file) {
   await page.selectOption("#scn", "everything");
   await page.waitForSelector(".stat .delta.good");
   check(true, "selecting a scenario shows the change against the baseline");
+  await page.waitForFunction(() => document.querySelector(".stat.heat .stat-range") !== null, null, { timeout: 120000 });
+  const scnRange = await page.locator(".stat.heat .stat-range").textContent();
+  const scnLoad = await heating(page);
+  const [slo, shi] = scnRange.replace(/,/g, "").match(/[\d.]+/g).map(Number);
+  check(slo < scnLoad && shi > scnLoad, `a scenario shows its own load range (${scnRange} around ${scnLoad})`);
 
   // Scenario built with the guided pickers: low-e storms on two windows, and air sealing
   await page.click('nav >> text="Scenarios"');

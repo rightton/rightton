@@ -157,6 +157,12 @@ def sensitivity(house: dict) -> dict:
     return sensitivity_module.analyze(house)
 
 
+def scenario_sensitivity(payload: dict) -> dict:
+    """Input confidence for one scenario: the same analysis on the house with that scenario's changes applied.
+    payload: {"house": ..., "scenario": scenario id}."""
+    return sensitivity_module.analyze(housefile.apply_scenario(payload["house"], payload["scenario"]))
+
+
 def assembly(asm: dict) -> dict:
     """R-value of one assembly entry, with the layer-by-layer build-up, for the layer builder."""
     asm = housefile.plain(asm)
@@ -233,7 +239,7 @@ def location(house: dict) -> dict:
 
 def call(name: str, payload_json: str) -> str:
     """Single text-in, text-out entry point: call one of the functions above by name."""
-    functions = {"validate": validate, "calculate": calculate, "assembly": assembly, "sensitivity": sensitivity,
+    functions = {"validate": validate, "calculate": calculate, "assembly": assembly, "sensitivity": sensitivity, "scenario_sensitivity": scenario_sensitivity,
                  "library": lambda _: library(), "weather_file_from_epw": weather_file_from_epw, "location": location,
                  "to_json": lambda p: housefile.dumps(housefile.loads(p["text"], p.get("format", "json"))),
                  "to_yaml": lambda house: housefile.dumps(house, "yaml")}

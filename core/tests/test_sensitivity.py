@@ -113,3 +113,17 @@ def test_every_rule_is_usable_and_examples_run():
     assert out["ok"] and out["result"]["varied"] > 50 and out["result"]["not_calculable"] == 0
     b = out["result"]["combined"]["building"]["cooling_total_btuh"]
     assert b["low"] < b["base"] < b["high"]
+
+
+def test_scenario_ranges_start_from_the_scenario_result():
+    """The air-seal scenario sets ACH50 = 9 as an estimate, so the ranges are centred on the scenario's own
+    heating load (37,019 Btu/h, the scenario result) and vary the new ACH50 as an estimated input."""
+    import json
+    from pathlib import Path
+    from rightton import api
+    house = json.loads((Path(__file__).resolve().parents[2] / "examples" / "old-house.rtn.json").read_text())
+    r = api.scenario_sensitivity({"house": house, "scenario": "air-seal"})
+    scenario = next(s for s in api.calculate(house)["scenarios"] if s["id"] == "air-seal")
+    assert r["base"]["building"]["heating_btuh"] == scenario["result"]["building"]["heating_btuh"]
+    ach = [i for i in r["items"] if i["field"] == "air_changes_per_hr_at_50pa"]
+    assert ach and ach[0]["value"] == 9 and ach[0]["confidence"] == "estimated"
