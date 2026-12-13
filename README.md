@@ -8,13 +8,13 @@ An open-source alternative to Manual J load calculation software, for informatio
 
 **Use it:** <https://rightton.github.io/rightton/> (the web app; goes live once this work is merged to `main` and GitHub Pages is switched on, see [NEXT.md](NEXT.md)). It runs entirely in your browser: the calculation is the Python core compiled to run in the page, and no house data is uploaded.
 
-**Status:** early development. The calculation core matches the reference engine on 448 test houses, the house file format is published, and the web interface is built. Printable reports and floor-plan import are not built yet.
+**Status:** early development. The calculation core matches the reference engine on 448 test houses, the house file format is published, and the web interface is built, with a printable report and HPXML export. Floor-plan import is not built yet.
 
 ## What is here
 
 | | |
 | --- | --- |
-| [`app/`](app) | The web interface: house editor (rooms, assembly library with a layer builder, surfaces, openings, air and ducts, HVAC registers, equipment), results with a ranked component breakdown, a room-by-room view and airflow by room, a printable report for a contractor, scenario comparison, open and save house files. Desktop and phone. |
+| [`app/`](app) | The web interface: house editor (rooms, assembly library with a layer builder, surfaces, openings, air and ducts, HVAC registers, equipment), results with a ranked component breakdown, a room-by-room view and airflow by room, a printable report for a contractor, scenario comparison, open and save house files, export to HPXML. Desktop and phone. |
 | [`core/`](core) | The calculation engine (Python, no dependencies). The only place load math lives. |
 | [`schema/`](schema), [`docs/FORMAT.md`](docs/FORMAT.md) | The house file format (`*.rtn.json`, `*.rtn.yaml`): an open, versioned format any tool can write. |
 | [`docs/FORMAT-GUIDE-FOR-LLMS.md`](docs/FORMAT-GUIDE-FOR-LLMS.md) | Paste this into any language model with a description of your house to get a house file. [How it was tested](docs/LLM-GUIDE-TEST.md). |
@@ -33,6 +33,18 @@ python -m rightton.validate ../examples/old-house.rtn.yaml
 ```
 
 Problems are reported in plain English with where they are and how to fix them. YAML files need `pip install pyyaml`; JSON files need nothing.
+
+## Exporting HPXML
+
+```bash
+cd core
+```
+
+```bash
+python -m rightton.hpxml_export ../examples/old-house.rtn.yaml > old-house.xml
+```
+
+Writes the house as an [HPXML](https://hpxml-guide.readthedocs.io/) file (schema 5.0) that OpenStudio-HPXML and other HPXML tools read, and lists on stderr what HPXML cannot carry (for example zone-to-zone heat transfer, or a dehumidifier's moisture removal). The web app does the same from File > Export HPXML. Equipment efficiencies in the file are placeholders: they do not change design loads.
 
 ## Running the web app locally
 

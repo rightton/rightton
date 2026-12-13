@@ -371,6 +371,12 @@ class Building:
     def opaque_surfaces(self) -> list:
         return [*self.roofs, *self.walls, *self.foundation_walls, *self.floors, *self.slabs]
 
+    def room_volume_ft3(self, above_grade_only: bool = False) -> float:
+        """Sum of room volumes (floor area x ceiling height): the default infiltration volume
+        (above-grade rooms only for the default leakage table)."""
+        return sum(r.floor_area_ft2 * r.ceiling_height_ft for r in self.rooms
+                   if not (above_grade_only and r.below_grade))
+
     def wall_by_id(self, wid: str):
         return next(w for w in [*self.walls, *self.foundation_walls] if w.id == wid)
 

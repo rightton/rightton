@@ -140,6 +140,19 @@ function writeTestEpw(file) {
   check(true, "report draws the assembly sections");
   await page.click('nav >> text="Results"');
 
+  // HPXML export: downloads an HPXML file and lists what it could not carry
+  await page.click('button:has-text("File")');
+  const [hpxmlDl] = await Promise.all([page.waitForEvent("download"), page.click('text="Export HPXML (.xml)"')]);
+  const hpxmlPath = path.join(out, hpxmlDl.suggestedFilename());
+  await hpxmlDl.saveAs(hpxmlPath);
+  const hpxmlText = fs.readFileSync(hpxmlPath, "utf8");
+  await page.waitForSelector(".export-notes");
+  const exportNotes = await page.locator(".export-notes li").count();
+  check(hpxmlDl.suggestedFilename().endsWith(".xml") && hpxmlText.includes('xmlns="http://hpxmlonline.com/2025/12"')
+    && hpxmlText.includes("<ManualJInputs>") && exportNotes > 0,
+    `HPXML export saves ${hpxmlDl.suggestedFilename()} and lists ${exportNotes} things it does not carry`);
+  await page.click(".notice button.icon");
+
 
   // Location: station values shown with their origin; a typed value overrides and survives loading an EPW file
   await page.click('nav >> text="Location"');

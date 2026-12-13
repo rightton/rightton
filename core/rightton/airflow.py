@@ -121,9 +121,7 @@ def infiltration_airflows(bldg, htd_f: float, ctd_f: float) -> InfiltrationResul
     stories = bldg.stories_above_grade
     res = InfiltrationResult(method=infil.method)
     if infil.method == "blower_door":
-        volume = infil.volume_ft3
-        if volume is None:
-            volume = sum(r.floor_area_ft2 * r.ceiling_height_ft for r in bldg.rooms)
+        volume = infil.volume_ft3 if infil.volume_ft3 is not None else bldg.room_volume_ft3()
         avg_ceiling = volume / cfa  # per ANSI/RESNET/ICC 380, via the reference
         wsf = bldg.conditions.wsf
         height = infil.height_ft if infil.height_ft is not None else avg_ceiling * stories
@@ -157,7 +155,7 @@ def infiltration_airflows(bldg, htd_f: float, ctd_f: float) -> InfiltrationResul
                                              bldg.facility_type == "single_family_detached")
         volume = bldg.above_grade_volume_ft3
         if volume is None:
-            volume = sum(r.floor_area_ft2 * r.ceiling_height_ft for r in bldg.rooms if not r.below_grade)
+            volume = bldg.room_volume_ft3(above_grade_only=True)
         res.cooling_cfm = ach_clg * volume / 60.0
         res.heating_cfm = ach_htg * volume / 60.0
     else:

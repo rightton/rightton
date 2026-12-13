@@ -47,6 +47,7 @@ class Engine {
   assembly = (asm: unknown) => this.call<AssemblyResult>("assembly", asm);
   epw = (text: string) => this.call<{ weather_file: Record<string, unknown> & { city: string } }>("weather_file_from_epw", text);
   location = (house: unknown) => this.call<ResolvedLocation>("location", house);
+  hpxml = (house: unknown, scenario?: string) => this.call<{ text: string; notes: string[] }>("hpxml", { house, scenario });
 }
 
 export type ConditionOrigin = "entered" | "station" | "weather_file" | "default" | "missing";

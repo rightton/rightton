@@ -13,7 +13,7 @@ import os
 import tempfile
 from typing import Optional
 
-from . import data, engine, housefile, room_airflow, sensitivity as sensitivity_module, validate as validator, weather
+from . import data, engine, housefile, hpxml_export, room_airflow, sensitivity as sensitivity_module, validate as validator, weather
 from .housefile import HouseFileError
 
 # Display names and grouping of the load components, in report order.
@@ -237,10 +237,17 @@ def location(house: dict) -> dict:
     return housefile.resolved_conditions(house.get("location") if isinstance(house, dict) else {})
 
 
+def hpxml(payload: dict) -> dict:
+    """The house (or one scenario, payload["scenario"]) as an HPXML file, with notes on what HPXML could not carry."""
+    text, notes = hpxml_export.export(payload["house"], payload.get("scenario") or None)
+    return {"text": text, "notes": notes}
+
+
 def call(name: str, payload_json: str) -> str:
     """Single text-in, text-out entry point: call one of the functions above by name."""
     functions = {"validate": validate, "calculate": calculate, "assembly": assembly, "sensitivity": sensitivity, "scenario_sensitivity": scenario_sensitivity,
                  "library": lambda _: library(), "weather_file_from_epw": weather_file_from_epw, "location": location,
+                 "hpxml": hpxml,
                  "to_json": lambda p: housefile.dumps(housefile.loads(p["text"], p.get("format", "json"))),
                  "to_yaml": lambda house: housefile.dumps(house, "yaml")}
     try:

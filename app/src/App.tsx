@@ -46,7 +46,7 @@ export function App() {
   const [busy, setBusy] = useState(true);
   const [page, setPage] = useState<Page>("results");
   const [sub, setSub] = useState<Record<string, string>>({ rooms: "rooms", air: "leakage", hvac: "systems" });
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<ReactNode>(null);
   const [menu, setMenu] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const epwInput = useRef<HTMLInputElement>(null);
@@ -106,6 +106,19 @@ export function App() {
     a.href = URL.createObjectURL(blob); a.download = name.endsWith(".rtn.json") ? name : name.replace(/(\.json)?$/, ".rtn.json");
     a.click(); URL.revokeObjectURL(a.href); doc.markSaved();
   };
+  const exportHpxml = async () => {
+    try {
+      const r = await engine.hpxml(house);
+      const name = `${(doc.fileName || slug(projectName || "house")).replace(/(\.rtn)?\.json$/, "")}.xml`;
+      const blob = new Blob([r.text], { type: "application/xml" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+      setNotice(<div className="export-notes">
+        <strong>Saved {name}</strong>, an HPXML file other tools (such as OpenStudio-HPXML) can read.
+        {r.notes.length > 0 && <> Things it does not carry, or carries differently:<ul>{r.notes.map((n) => <li key={n}>{n}</li>)}</ul></>}
+      </div>);
+    } catch (e) { setNotice(`Could not export HPXML: ${e instanceof Error ? e.message : e}`); }
+  };
   const importEpw = async (file: File) => {
     try {
       const r = await engine.epw(await file.text());
@@ -142,6 +155,8 @@ export function App() {
               <div className="menu" role="menu" onMouseLeave={() => setMenu(false)}>
                 <button role="menuitem" onClick={() => { setMenu(false); fileInput.current?.click(); }}>Open a house file…</button>
                 <button role="menuitem" onClick={() => { setMenu(false); save(); }}>Save house file (.rtn.json)</button>
+                <button role="menuitem" onClick={() => { setMenu(false); exportHpxml(); }} disabled={!lib || errors > 0}
+                  title={errors > 0 ? "Fix the problems listed under Issues first" : undefined}>Export HPXML (.xml)</button>
                 <button role="menuitem" onClick={() => { setMenu(false); doc.load(emptyHouse(), ""); setPage("rooms"); }}>New empty house</button>
                 <div className="menu-label">Examples</div>
                 {EXAMPLES.map((e) => <button role="menuitem" key={e.file} onClick={() => loadExample(e.file)}>{e.label}</button>)}

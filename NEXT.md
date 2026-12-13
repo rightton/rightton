@@ -83,9 +83,21 @@ load ranges in the core and the results view. What is left in this group:
 
 ### Format and tools
 
-- **HPXML export** (SPEC outputs) is not built; only HPXML import exists, in `validation/hpxml_reader.py`.
+- **HPXML export** (`core/rightton/hpxml_export.py`, File > Export HPXML in the app) writes the resolved
+  engine inputs as HPXML 5.0. Checked: read back by `validation/hpxml_reader.py` it gives the same loads
+  for the examples and the 128 usable reference houses (CI test); the examples and all 128 pass
+  HPXML.xsd and OpenStudio-HPXML's EPvalidator rules (`tools/check_hpxml.py`, run by hand: the schema
+  files are not kept in the repo). Not checked: running OpenStudio-HPXML itself on an exported file
+  (no OpenStudio here). [CONFIRM] by running it once. The SPEC's script that runs OpenStudio-HPXML on
+  exported files and compares is not built. What HPXML cannot carry is listed to the user as notes:
+  custom airflow per ton, zone-to-zone transfer, per-room ceiling heights, zone setpoints, infiltration
+  shares, buffer-space temperature overrides, negative equipment latent heat, temperature-blend spaces in
+  detached houses, supply registers. Equipment type/fuel/efficiency, bedrooms and year built are
+  placeholders. The app exports the baseline; the core and command line also take a scenario id.
 - **The LLM guide was tested once, with one model** (docs/LLM-GUIDE-TEST.md), and edited afterwards
-  without a re-test. Repeat with other models and a harder house (two zones, basement, garage).
+  without a re-test. Not re-tested in the 2026-12-13 session either: only one model is available in the
+  agent environment, so a fair test needs someone to paste the guide into other models (and use a harder
+  house: two zones, basement, garage).
 - **The app rewrites number spelling on save** (`8.0` becomes `8`); the data is the same. The Python
   tools round-trip JSON byte for byte.
 - **Format converter for a future major version**: nothing needed until 2.0.
@@ -105,7 +117,7 @@ load ranges in the core and the results view. What is left in this group:
 - The first load downloads about 15 MB (the Python runtime); it is cached afterwards. No offline
   (service worker) support yet.
 - End-to-end test runs in Chromium, Firefox and WebKit (Safari's engine) in CI; only Chromium is run locally
-  here. [CONFIRM] the first Firefox and WebKit CI runs pass.
+  here. All three passed in CI from commit 8a72c26.
 
 ## Housekeeping
 
