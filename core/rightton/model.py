@@ -316,6 +316,11 @@ class DistributionSystem:
     leakage_units: str = "cfm25"  # "cfm25", "cfm50" or "fraction" (of system airflow)
     blower_heat_btuh: float = 0.0
     piping_btuh: float = 0.0  # hydronic piping loss
+    # Used only to share airflow among rooms (rightton.room_airflow), not in the load calculation:
+    id: str = ""
+    heats_with_air: bool = True  # furnace or heat pump; False for boilers, baseboards and unknown kinds
+    cools_with_air: bool = True
+    supply_rooms: Optional[list[str]] = None  # rooms with a supply register; None = every room in the zone
 
 
 @dataclass

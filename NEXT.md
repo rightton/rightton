@@ -78,8 +78,10 @@ load ranges in the core and the results view. What is left in this group:
   directly; [CONFIRM] in `core/rightton/airflow.py`), ventilation through the air handler (CFIS), two
   heating or two cooling systems in one zone, systems serving part of a zone, evaporative coolers,
   tabulated default duct loads.
-- **Supply registers and returns are recorded but not used**: room airflow (cfm per room) is not
-  calculated yet (SPEC "Later"). The checker only warns about rooms with no register.
+- **Airflow by room is RightTon's own method** (system cfm per ton x load, shared by room load among rooms
+  with a supply register; `core/rightton/room_airflow.py`). The reference has nothing to compare it with.
+  Return grilles are still recorded only. Mini-splits get one system airflow shared by room, which is a
+  simplification: each indoor unit really has its own. [CONFIRM] with a contractor.
 
 ### Format and tools
 

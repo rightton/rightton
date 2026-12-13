@@ -39,6 +39,9 @@ export type Result = {
     humidity_difference_gr_lb: number; daily_temp_range: string; space_temps_f: { id: string; name: string; heating: number; cooling: number }[] };
   sizing: { cooling_capacity_min_btuh: number; cooling_capacity_max_btuh: number; cooling_sensible_needed_btuh: number;
     cooling_latent_needed_btuh: number; heating_capacity_min_btuh: number; basis: string };
+  airflow: { system: string; zone: string; heating_cfm: number | null; cooling_cfm: number | null;
+    rooms: { id: string; name: string; heating_cfm: number | null; cooling_cfm: number | null }[];
+    rooms_without_register: { id: string; name: string }[] }[];
   defaults_used: DefaultUsed[]; assembly_r_values: Record<string, number>;
 };
 export type Issue = { level: "error" | "warning"; where: string; message: string };

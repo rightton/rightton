@@ -40,6 +40,12 @@ function writeTestEpw(file) {
   await settled(page);
   check((await heating(page)) === 41543, "opens with the NREL base house: heating 41,543 Btu/h (the reference engine's value)");
 
+  // Airflow by room: the NREL base house's furnace + AC, shared by room load
+  await page.waitForSelector(".airflow table");
+  const afRows = await page.locator(".airflow tbody tr").allTextContents();
+  check(afRows.length === 3 && afRows[2].includes("831") && afRows[2].includes("848"),
+    `airflow by room lists each room and the whole system (831 cfm heating, 848 cfm cooling): ${afRows.join(" | ")}`);
+
   // Input confidence: a load range appears after the main result
   await page.waitForSelector(".stat-range", { timeout: 120000 });
   const range = await page.locator(".stat.heat .stat-range").textContent();
@@ -278,6 +284,12 @@ function writeTestEpw(file) {
     check(overflow <= 1, `phone: ${tab} fits the screen width (overflow ${overflow}px)`);
   }
 
+  // Phone: airflow table fits
+  await phone.click('nav >> text="Results"');
+  await phone.waitForSelector(".airflow table");
+  const afOverflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(afOverflow <= 1, `phone: results with the airflow table fit the screen width (overflow ${afOverflow}px)`);
+  await phone.locator(".airflow").screenshot({ path: path.join(out, "airflow-phone.png") });
   // Phone: the location page with every field shown
   await phone.click('nav >> text="Location"');
   await phone.click("text=Show all fields and explanations");

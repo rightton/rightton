@@ -233,6 +233,32 @@ function RangeCard({ ranges, r }: { ranges: Ranges | null; r: Result }) {
   );
 }
 
+function Airflow({ r }: { r: Result }) {
+  const systems = (r.airflow ?? []).filter((a) => a.heating_cfm !== null || a.cooling_cfm !== null);
+  if (!systems.length) return null;
+  const cfm = (v: number | null) => (v === null ? "—" : fmt(v));
+  return (
+    <div className="card airflow">
+      <h3>Airflow by room</h3>
+      <p className="muted">How much air each supply register should deliver, for checking register and duct sizes with a contractor. Each system’s airflow ({systems.length > 1 ? "per system, " : ""}cfm per ton × its load) is shared among the rooms with a supply register in proportion to their heating load, and to their sensible cooling load. This is not a duct design.</p>
+      {systems.map((a) => (
+        <div key={a.system}>
+          {systems.length > 1 && <h4>{a.system}</h4>}
+          <div className="table-wrap"><table className="data compact">
+            <thead><tr><th>Room</th><th className="n">Heating cfm</th><th className="n">Cooling cfm</th></tr></thead>
+            <tbody>
+              {a.rooms.map((x) => <tr key={x.id}><td>{x.name}</td><td className="n heat-text">{cfm(x.heating_cfm)}</td><td className="n cool-text">{cfm(x.cooling_cfm)}</td></tr>)}
+              <tr className="total"><td>Whole system</td><td className="n">{cfm(a.heating_cfm)}</td><td className="n">{cfm(a.cooling_cfm)}</td></tr>
+            </tbody>
+          </table></div>
+          {a.rooms_without_register.length > 0 && <p className="help">No supply register in {a.rooms_without_register.map((x) => x.name).join(", ")}: {a.rooms_without_register.length === 1 ? "its" : "their"} load is carried by the rooms above. Add registers on the HVAC page if that is wrong.</p>}
+          {a.heating_cfm === null && <p className="help">This system does not heat with air (boiler, baseboard or other), so only cooling airflow is shown.</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ResultsView({ out, busy, ranges }: { out: CalcOutput | null; busy: boolean; ranges: Ranges | null }) {
   const [mode, setMode] = useState<Mode>("heating");
   const [scenario, setScenario] = useState<string | null>(null);
@@ -261,6 +287,7 @@ export function ResultsView({ out, busy, ranges }: { out: CalcOutput | null; bus
       <Scenarios out={out} pick={setScenario} />
       <Rooms r={r} />
       <Guidance r={r} />
+      <Airflow r={r} />
       {!picked && <RangeCard ranges={ranges} r={r} />}
       <Confidence out={out} r={r} />
     </div>

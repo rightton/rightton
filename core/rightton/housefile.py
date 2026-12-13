@@ -813,6 +813,11 @@ def _air(bldg: M.Building, h: dict, default, dflt, conditioned_space_volume: flo
                                                       fan.get("latent_recovery_frac", 0.0)))
 
 
+# System kinds that move air to rooms (room airflow is reported only for these).
+AIR_HEATING = ("furnace", "heat_pump")
+AIR_COOLING = ("central_ac", "heat_pump", "mini_split")
+
+
 def _hvac(bldg: M.Building, h: dict, default, dflt) -> None:
     duct_sets = {}
     for d in h.get("air", {}).get("ducts", []):
@@ -824,7 +829,9 @@ def _hvac(bldg: M.Building, h: dict, default, dflt) -> None:
             zone=system["zone"], has_heating=heating != "none", has_cooling=cooling != "none",
             heating_cfm_per_ton=system.get("heating_airflow_cfm_per_ton", heat_defaults.get(heating, 240.0)),
             cooling_cfm_per_ton=system.get("cooling_airflow_cfm_per_ton", dflt["cooling_airflow_cfm_per_ton"]["value"]),
-            blower_heat_btuh=system.get("blower_heat_btu_hr", 0.0), piping_btuh=system.get("piping_loss_btu_hr", 0.0))
+            blower_heat_btuh=system.get("blower_heat_btu_hr", 0.0), piping_btuh=system.get("piping_loss_btu_hr", 0.0),
+            id=system["id"], heats_with_air=heating in AIR_HEATING, cools_with_air=cooling in AIR_COOLING,
+            supply_rooms=list(system["supply_registers"]) if system.get("supply_registers") else None)
         served_area = sum(r.floor_area_ft2 for r in bldg.zone_rooms(system["zone"]))
         n_returns = max(len(system.get("returns", [])), 1)
         for d in duct_sets.get(system["id"], []):

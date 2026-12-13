@@ -13,7 +13,7 @@ import os
 import tempfile
 from typing import Optional
 
-from . import data, engine, housefile, sensitivity as sensitivity_module, validate as validator, weather
+from . import data, engine, housefile, room_airflow, sensitivity as sensitivity_module, validate as validator, weather
 from .housefile import HouseFileError
 
 # Display names and grouping of the load components, in report order.
@@ -107,6 +107,13 @@ def _result(house: dict, scenario: Optional[str]) -> dict:
             "basis": "Cooling equipment between 90 % and 115 % of the total cooling load at design conditions "
                      "(the single-speed sizing limits used by OpenStudio-HPXML); heating output at least the heating load.",
         },
+        "airflow": [{"system": a.system, "zone": a.zone,
+                     "heating_cfm": a.heating_cfm, "cooling_cfm": a.cooling_cfm,
+                     "rooms": [{"id": rid, "name": names.get(rid, rid),
+                                "heating_cfm": None if hc is None else round(hc), "cooling_cfm": None if cc is None else round(cc)}
+                               for rid, (hc, cc) in a.rooms.items()],
+                     "rooms_without_register": [{"id": rid, "name": names.get(rid, rid)} for rid in a.rooms_without_register]}
+                    for a in room_airflow.room_airflows(conv.building, res.zones, res.rooms)],
         "defaults_used": conv.defaults_used,
         "assembly_r_values": {k: round(v, 2) for k, v in conv.assembly_r_values.items()},
     }

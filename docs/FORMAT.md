@@ -763,7 +763,7 @@ One heating and/or cooling system serving one zone.
 | `cooling_airflow_cfm_per_ton` |  | number (cfm per 12,000 Btu/h, at least 0) | Cooling airflow per 12,000 Btu/h of load. Default 360. |
 | `blower_heat_btu_hr` |  | number (Btu/h, at least 0) | Heat added to the air by the blower motor in cooling. Default 0. |
 | `piping_loss_btu_hr` |  | number (Btu/h, at least 0) | Hydronic systems: heat lost from piping outside the conditioned space. Default 0. |
-| `supply_registers` |  | list of ids | Ids of the rooms that have a supply register (or radiator, or indoor unit) of this system. |
+| `supply_registers` |  | list of ids | Ids of the rooms that have a supply register (or radiator, or indoor unit) of this system. The system's airflow is shared among these rooms by their loads; leave out to share it among every room in the zone. |
 | `returns` |  | list of ids | Ids of the rooms that have a return grille. |
 
 ### scenarios

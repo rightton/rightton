@@ -2284,7 +2284,7 @@
        },
        "supply_registers": {
         "type": "array",
-        "description": "Ids of the rooms that have a supply register (or radiator, or indoor unit) of this system.",
+        "description": "Ids of the rooms that have a supply register (or radiator, or indoor unit) of this system. The system's airflow is shared among these rooms by their loads; leave out to share it among every room in the zone.",
         "items": {
          "$ref": "#/$defs/id"
         }

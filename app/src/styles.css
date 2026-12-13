@@ -271,3 +271,4 @@ table.ranges td { vertical-align: middle; }
 .origin.entered { color: var(--brand); font-weight: 600; }
 .origin.missing { color: var(--bad); font-weight: 600; }
 .warn-box { background: var(--warn-soft); color: var(--warn); border-radius: var(--radius); padding: .55rem .8rem; }
+.airflow tr.total td { font-weight: 700; border-top: 1px solid var(--line); }
