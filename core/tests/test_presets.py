@@ -70,3 +70,18 @@ def test_masonry_presets_set_thermal_mass():
 def test_sand_plaster_value():
     # CEC Title 24 'Plaster/Sand Aggregate - 1 in.': k = 5.0304 Btu-in/h-ft2-F -> R per inch 0.199
     assert data.materials()["plaster_sand_aggregate"]["r_per_inch_hr_ft2_f_btu_in"] == approx(1 / 5.0304, rel=2e-3)
+
+
+def test_from_preset_is_checked_but_does_not_change_the_calculation():
+    import copy
+    from rightton import validate
+    from rightton.housefile import loads
+    from pathlib import Path
+    house = loads((Path(__file__).resolve().parents[2] / "examples" / "old-house.rtn.json").read_text(), "json")
+    tagged = copy.deepcopy(house)
+    tagged["assemblies"][0]["from_preset"] = "brick-solid-2-wythe"
+    assert not [i for i in validate.validate(tagged) if "from_preset" in i.where]
+    tagged["assemblies"][0]["from_preset"] = "no-such-preset"
+    assert [i for i in validate.validate(tagged) if "from_preset" in i.where and i.level == "warning"]
+    from rightton import api
+    assert api.calculate(tagged)["baseline"]["building"] == api.calculate(house)["baseline"]["building"]

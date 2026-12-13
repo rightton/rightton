@@ -182,6 +182,26 @@ export function App() {
 
 type Doc = ReturnType<typeof useHouse>;
 
+/** For an assembly copied from a ready-made one: does it still match, and a way back to it. */
+const PRESET_OWN = new Set(["id", "name", "notes", "from_preset"]);
+const canon = (v: Json): string => Array.isArray(v) ? `[${v.map(canon).join(",")}]`
+  : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${k}:${canon((v as Obj)[k])}`).join(",")}}` : JSON.stringify(v);
+const presetBody = (a: Obj) => canon(Object.fromEntries(Object.entries(a).filter(([k]) => !PRESET_OWN.has(k))) as Json);
+function PresetStatus({ assembly, setAssembly, lib }: { assembly: Obj; setAssembly: (a: Obj) => void; lib: Library }) {
+  const pid = assembly.from_preset as string | undefined;
+  if (!pid) return null;
+  const preset = lib.assembly_presets.find((x) => x.id === pid);
+  if (!preset) return <p className="preset-status muted small">Copied from a ready-made assembly (“{pid}”) that no longer exists.</p>;
+  const same = presetBody(assembly) === presetBody(preset);
+  return (
+    <div className={`preset-status ${same ? "" : "differs"}`} role="status">
+      Copied from the ready-made “{String(preset.name)}”. {same ? "It still matches." : "It now differs from it (edited here, or the ready-made version was updated)."}
+      {!same && <button type="button" className="link-btn" onClick={() => setAssembly({ ...structuredClone(preset), id: assembly.id, name: assembly.name ?? preset.name, ...(assembly.notes !== undefined ? { notes: assembly.notes } : {}), from_preset: pid })}>
+        Reset to the ready-made version</button>}
+    </div>
+  );
+}
+
 function Editors({ page, ctx, lib, out, sub, setSub, doc, pickEpw, go }: {
   page: Page; ctx: Ctx; lib: Library; out: CalcOutput | null; sub: Record<string, string>; setSub: (k: string, v: string) => void; doc: Doc; pickEpw: () => void; go: (p: Page) => void;
 }) {
@@ -250,10 +270,11 @@ function Editors({ page, ctx, lib, out, sub, setSub, doc, pickEpw, go }: {
       hide: (a) => ["r_value_hr_ft2_f_btu", "framing_frac", "framing", ...(a.type === "wall" ? [] : ["construction", "cladding", "solar_absorptance_frac"]),
         ...(a.type === "roof" ? [] : ["roofing", "roof_color", "radiant_barrier"])],
       newItem: (_t, id) => ({ id, name: "New assembly", type: "wall", layers: [] }),
-      presets: lib.assembly_presets.map((x) => ({ id: x.id as string, name: x.name as string, item: x })),
+      presets: lib.assembly_presets.map((x) => ({ id: x.id as string, name: x.name as string, item: { ...x, from_preset: x.id } })),
       extra: (a, setA) => (<>
         {!Array.isArray(a.layers) && <div className="fields"><Field name="r_value_hr_ft2_f_btu" schema={itemSchema(root.properties!.assemblies).properties!.r_value_hr_ft2_f_btu} value={a.r_value_hr_ft2_f_btu} ctx={ctx} owner={a} required
           onChange={(v) => { const n = { ...a }; if (v === undefined) delete n.r_value_hr_ft2_f_btu; else n.r_value_hr_ft2_f_btu = v; setA(n); }} /></div>}
+        <PresetStatus assembly={a} setAssembly={setA} lib={lib} />
         <LayerBuilder assembly={a} setAssembly={setA} lib={lib} />
         </>) });
   }

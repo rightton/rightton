@@ -3,8 +3,8 @@
 State on 2026-12-13: SPEC.md build priorities 1 to 6 are built, and issues #1 to #9 have been worked
 (see "Issues #1 to #9" below; #9 still needs repository settings). `python -m pytest core`,
 `python validation/compare.py` (129 snapshot houses, all pass, largest difference 0.00 %) and the browser
-end-to-end test (`app/tests/e2e.cjs`, desktop and phone) pass locally. House file format is now 1.2.0
-(1.1: `assemblies[].framing`, `glazings`; 1.2: `location.weather_file`); every 1.x file still loads.
+end-to-end test (`app/tests/e2e.cjs`, desktop and phone) pass locally. House file format is now 1.3.0
+(1.1: `assemblies[].framing`, `glazings`; 1.2: `location.weather_file`; 1.3: `assemblies[].from_preset`); every 1.x file still loads.
 
 ## Issues #1 to #9: what is left
 
@@ -94,7 +94,8 @@ load ranges in the core and the results view. What is left in this group:
 
 - The printable report (Report page) prints through the browser (print or save as PDF). It has no
   page numbers or running header, and long surface tables run over several pages. [CONFIRM] in Safari.
-- Assemblies added from a ready-made preset (masonry walls) are copies; there is no "update from preset".
+- Assemblies copied from a ready-made preset record `from_preset` (format 1.3) and offer "reset to the
+  ready-made version"; an edited copy is never changed automatically.
 - Scenario pickers cover air sealing, replacing assemblies, new glazing and storm windows; anything else is
   still a path/value row (e.g. insulating ducts, changing a setpoint, adding a heat pump).
 - Scenario load ranges are worked out when a scenario is picked on the Results page (a few seconds each);

@@ -304,3 +304,4 @@ table.ranges td { vertical-align: middle; }
 .quick-targets { display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; }
 .quick-change .btn { justify-self: start; }
 .change-says { grid-column: 1 / -1; margin: 0; font-size: .86rem; font-weight: 600; }
+.preset-status { margin: .6rem 0 0; font-size: .86rem; } .preset-status.differs { color: var(--warn); }

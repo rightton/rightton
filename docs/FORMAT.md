@@ -99,6 +99,7 @@ older minor versions. A breaking change raises the major version and ships with 
 | 1.0.0 | First published format. |
 | 1.1.0 | `assemblies[].framing` (lumber size and spacing; the framing share and cavity depth are calculated from it) and the `glazings` library (window U-factor and SHGC from labels, reused by id). Every 1.0 file is a valid 1.1 file. |
 | 1.2.0 | `location.weather_file`: the weather values read from an EPW file, used like a listed station. Before 1.2 the app copied EPW values into `design_conditions`, where they could not be told apart from values you typed and did not follow the cooling setpoint; such files still load and calculate as before. Every 1.1 file is a valid 1.2 file. |
+| 1.3.0 | `assemblies[].from_preset`: which ready-made assembly a copy came from, so the app can show whether it still matches and reset it. Not used in the calculation. Every 1.2 file is a valid 1.3 file. |
 
 ## Checking a file
 
@@ -117,7 +118,7 @@ of numeric inputs) and `x-discriminator` are extra information that such librari
 <!-- BEGIN GENERATED: field-reference -->
 | Top-level field | Required | Meaning |
 | --- | --- | --- |
-| `format_version` | yes | Version of this format the file was written for, as MAJOR.MINOR.PATCH. This schema is 1.2.0. Readers accept any 1.x file. |
+| `format_version` | yes | Version of this format the file was written for, as MAJOR.MINOR.PATCH. This schema is 1.3.0. Readers accept any 1.x file. |
 | `project` |  | About the project. Never put a street address, an owner's name or other personal details here. |
 | `location` |  | Where the house is, as a weather station or a weather file. There is no address field. Use one weather source (weather_station_id or weather_file); values in design_conditions override it field by field. |
 | `assemblies` |  | Library of constructions (walls, roofs, ceilings, floors), each defined once and used by id from surfaces. |
@@ -212,6 +213,7 @@ One construction. Give either layers (R-value is calculated, air films added aut
 | `id` | yes | id | Unique id of this item. Lowercase letters, digits, hyphens and underscores; must start with a letter or digit. |
 | `name` |  | text | Name shown to people. |
 | `notes` |  | text | Free-form note. Never used in the calculation. |
+| `from_preset` |  | text | Id of the ready-made assembly (data/assembly_presets.json) this one was copied from. Not used in the calculation; lets the app show whether the copy still matches the ready-made version and reset it. |
 | `type` | yes | one of: `wall`, `roof`, `ceiling`, `floor` | What the assembly is used for. It sets which air films are added. |
 | `r_value_hr_ft2_f_btu` |  | number (hr-ft2-F/Btu, at least 0) | R-value of the whole assembly INCLUDING air films, when layers are not given. |
 | `layers` |  | list | Layers from the inside face to the outside face. Do not include air films. |

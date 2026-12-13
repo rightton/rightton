@@ -251,6 +251,14 @@ function writeTestEpw(file) {
     const got = await page.locator(".rbig").textContent();
     check(got === want, `preset ${pid} loads into the assembly library and shows ${want} (${got})`);
   }
+  // The copy remembers its preset: it matches, differs after an edit, and resets
+  check((await page.locator(".preset-status").textContent()).includes("still matches"), "a preset copy says it still matches the ready-made version");
+  await page.locator('label:has-text("Thickness (in)") input').first().fill("16");
+  await page.waitForSelector(".preset-status.differs");
+  await page.click("text=Reset to the ready-made version");
+  await page.waitForFunction(() => document.querySelector(".preset-status")?.textContent?.includes("still matches") && document.querySelector(".rbig")?.textContent === "R-3.1"
+    && document.querySelector('.rbox[aria-busy="false"]'), null, { timeout: 30000 });
+  check(true, "after an edit it says it differs, and reset brings back the ready-made version (R-3.1)");
 
   // Framing share from lumber and spacing (sunroom wall: 2x4 studs with an R-11 batt, typed share 30 %)
   await page.locator(".row").nth(1).click();
@@ -322,8 +330,8 @@ function writeTestEpw(file) {
   await dl2.saveAs(saved2);
   const h2 = JSON.parse(fs.readFileSync(saved2, "utf8"));
   const g2 = (h2.glazings || []).find((g) => g.id === "label-test-window");
-  check(h2.format_version === "1.2.0" && g2 && g2.u_factor_btu_hr_ft2_f === 0.27 && g2.shgc === 0.22 && h2.openings.some((o) => o.glazing === "label-test-window"),
-    "saved file (format 1.2.0) holds the glazing and the window's reference to it");
+  check(h2.format_version === "1.3.0" && g2 && g2.u_factor_btu_hr_ft2_f === 0.27 && g2.shgc === 0.22 && h2.openings.some((o) => o.glazing === "label-test-window"),
+    "saved file (format 1.3.0) holds the glazing and the window's reference to it");
   await page.setInputFiles('input[type="file"][accept=".json,.yaml,.yml"]', saved2);
   await settled(page);
   check((await page.locator(".status.bad").count()) === 0 && (await heating(page)) > 0, `reopened file calculates (heating ${await heating(page)} Btu/h)`);

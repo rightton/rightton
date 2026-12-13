@@ -24,7 +24,7 @@ from . import data, ducts as duct_math, model as M, psychro, weather
 from .assemblies import Assembly, Layer
 from .framing import FramingShare, framing_share
 
-FORMAT_VERSION = "1.2.0"  # 1.1: assemblies[].framing, glazings library; 1.2: location.weather_file
+FORMAT_VERSION = "1.3.0"  # 1.1: assemblies[].framing, glazings library; 1.2: location.weather_file; 1.3: assemblies[].from_preset
 SUPPORTED_MAJOR = 1
 
 SECTION_LISTS = ("assemblies", "glazings", "zones", "rooms", "spaces", "surfaces", "openings", "equipment", "scenarios")

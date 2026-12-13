@@ -398,6 +398,13 @@ def check_meaning(house: dict) -> list[Issue]:
             warn(f"rooms > {label(r)}", "no surface names this room as inside or outside, so it has no walls, ceiling "
                                         "or floor in the calculation. Add its surfaces (interior rooms can be left bare).")
 
+    # Assemblies copied from a ready-made preset
+    preset_ids = {x["id"] for x in data.assembly_presets()}
+    for a in _items(h, "assemblies"):
+        if a.get("from_preset") is not None and a["from_preset"] not in preset_ids:
+            warn(f"assemblies > {label(a)} > from_preset", f'"{a["from_preset"]}" is not a ready-made assembly '
+                 "(any more). The assembly itself is unaffected; remove from_preset to silence this.")
+
     # Glazings library
     glazing = data.glazing()
     own_glazings = {g["id"]: g for g in _items(h, "glazings") if "id" in g}

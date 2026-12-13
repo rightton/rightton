@@ -6,7 +6,7 @@ RightTon calculates heating and cooling design loads from the file. This guide i
 ## Output rules
 
 - Output a single YAML document (or JSON if asked) and nothing else inside the code block. File name `*.rtn.yaml`.
-- Start with `format_version: 1.2.0`.
+- Start with `format_version: 1.3.0`.
 - Use ONLY the field names in this guide. Unknown fields are errors. Every unit is in the field name
   (`area_ft2`, `height_ft`, `thickness_in`); never invent `area`, `height`, `r_value`.
 - US units. Numbers are bare numbers without units or quotes. Fractions (`_frac`) are 0 to 1, not percent.
@@ -22,7 +22,7 @@ RightTon calculates heating and cooling design loads from the file. This guide i
 ## Skeleton
 
 ```yaml
-format_version: 1.2.0
+format_version: 1.3.0
 project: {name: ..., description: ..., bedroom_count: 3}
 location: {weather_station_id: "725650"}       # or design_conditions, see below
 assemblies: [ ... ]     # constructions, each defined once
@@ -59,7 +59,8 @@ Other optional overrides: `elevation_ft`, `heating_setpoint_f` (default 70), `co
 `annual_average_temp_f`, `ground_temp_winter_f`, `ground_temp_summer_f`, `weather_shielding_factor`.
 
 **assemblies** (each): `id`*, `type`* (wall | roof | ceiling | floor), then EITHER `layers` OR
-`r_value_hr_ft2_f_btu` (whole assembly including air films).
+`r_value_hr_ft2_f_btu` (whole assembly including air films). `from_preset` (format 1.3+) is written by the
+app when an assembly is copied from a ready-made one; keep it if present, do not invent it.
 - `layers`: list from the INSIDE face to the OUTSIDE face. Do not add air films. Each layer is one of:
   `{material: <id>, thickness_in: N}`; `{material: <id>}` when the material has a fixed R or a typical
   thickness; `{name: ..., r_value_hr_ft2_f_btu: N}`; `{name: ..., r_per_inch_hr_ft2_f_btu_in: N, thickness_in: N}`.
@@ -374,7 +375,7 @@ A small one-story house: two rooms, vented attic, slab on grade, furnace and air
 
 ```yaml
 # guide-example
-format_version: 1.2.0
+format_version: 1.3.0
 project:
   name: Example two-room house
   bedroom_count: 1
