@@ -99,6 +99,24 @@ load ranges in the core and the results view. What is left in this group:
   without a re-test. Not re-tested in the 2026-12-13 session either: only one model is available in the
   agent environment, so a fair test needs someone to paste the guide into other models (and use a harder
   house: two zones, basement, garage).
+- **Command line** (`rightton`, `core/rightton/cli.py`, docs/CLI.md) wraps `rightton.api`. Tested once with
+  a fresh agent that had only docs/CLI.md and a description of a fictional 1950s ranch house (2026-12-17):
+  its file was valid on the first try and it reached loads and a scenario comparison. What it exposed, and
+  what was done:
+  - **Duct leakage not given was silently taken as zero** (and duct insulation as none), in the app too.
+    Now `validate` warns and both show under assumed values (`duct_leakage_when_not_given`,
+    `duct_insulation_when_not_given` in data/defaults.json). Still open: a sourced default duct leakage
+    for existing systems [CONFIRM], and varying duct leakage in the load ranges (it is not varied now).
+  - **Rooms that do not add up to the house's floor area are not caught**: the format has no total floor
+    area to check against. `calculate` now prints the rooms' total and docs/CLI.md tells agents to check
+    it. An optional stated total (and a validator warning) would need a format change.
+  - **Ready-made assemblies are only five brick walls**; roofs, ceilings and floors have none. Agents build
+    everything else from layers.
+  - **Floor plan guesses**: the format needs wall lengths by direction and window placement, which a
+    spoken description rarely gives. The load ranges do not vary geometry, so their effect is not shown.
+  - JSON `stated_inputs` labels values typed without a confidence as `confidence: default`, which reads
+    as if they were RightTon defaults (shared with the app).
+  - Not re-tested after the fixes, and not tested with other models or agents.
 - **The app rewrites number spelling on save** (`8.0` becomes `8`); the data is the same. The Python
   tools round-trip JSON byte for byte.
 - **Format converter for a future major version**: nothing needed until 2.0.

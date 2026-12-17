@@ -18,33 +18,25 @@ An open-source alternative to Manual J load calculation software, for informatio
 | [`core/`](core) | The calculation engine (Python, no dependencies). The only place load math lives. |
 | [`schema/`](schema), [`docs/FORMAT.md`](docs/FORMAT.md) | The house file format (`*.rtn.json`, `*.rtn.yaml`): an open, versioned format any tool can write. |
 | [`docs/FORMAT-GUIDE-FOR-LLMS.md`](docs/FORMAT-GUIDE-FOR-LLMS.md) | Paste this into any language model with a description of your house to get a house file. [How it was tested](docs/LLM-GUIDE-TEST.md). |
+| [`docs/CLI.md`](docs/CLI.md) | The `rightton` command, for people and AI agents. |
 | [`examples/`](examples) | Example house files: NREL's base house and two fictional old houses. |
 | [`data/`](data) | Materials, glazing presets, 1,018 U.S. weather stations ([list](docs/WEATHER-STATIONS.md)) and defaults, each value with its source. |
 | [`validation/`](validation) | Comparison against NREL's OpenStudio-HPXML: [results](validation/RESULTS.md). |
 
-## Checking a house file
+## Command line (for people and AI agents)
 
 ```bash
-cd core
+pip install -e "core[yaml]"
 ```
 
 ```bash
-python -m rightton.validate ../examples/old-house.rtn.yaml
+rightton validate examples/old-house.rtn.yaml
+rightton calculate examples/old-house.rtn.yaml
+rightton compare examples/old-house.rtn.yaml
+rightton export-hpxml examples/old-house.rtn.yaml -o old-house.xml
 ```
 
-Problems are reported in plain English with where they are and how to fix them. YAML files need `pip install pyyaml`; JSON files need nothing.
-
-## Exporting HPXML
-
-```bash
-cd core
-```
-
-```bash
-python -m rightton.hpxml_export ../examples/old-house.rtn.yaml > old-house.xml
-```
-
-Writes the house as an [HPXML](https://hpxml-guide.readthedocs.io/) file (schema 5.0) that OpenStudio-HPXML and other HPXML tools read, and lists on stderr what HPXML cannot carry (for example zone-to-zone heat transfer, or a dehumidifier's moisture removal). The web app does the same from File > Export HPXML. Equipment efficiencies in the file are placeholders: they do not change design loads.
+The `rightton` command does what the web app does: check a house file (problems in plain English, with where they are and how to fix them), loads by room, retrofit scenarios side by side, load ranges, design conditions and their sources, HPXML export (with notes on what HPXML cannot carry; equipment efficiencies in the file are placeholders), and lookups for weather stations, assembly presets, materials and glazing. Every command takes `--json`, never prompts, and exits 0 (done), 1 (problems in the house file) or 2 (usage error), so an AI agent can drive it. See [docs/CLI.md](docs/CLI.md). Without installing, `python -m rightton ...` works from the `core/` folder. YAML files need PyYAML; JSON files need nothing.
 
 ## Running the web app locally
 

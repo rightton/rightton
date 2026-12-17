@@ -495,3 +495,4 @@ scenarios:
 3. Each exterior wall with windows has `azimuth_deg`.
 4. Openings fit in their surfaces.
 5. No field names other than those in this guide.
+6. If you can run commands: `rightton validate FILE` (see docs/CLI.md) lists every remaining problem with where it is and how to fix it. Fix them and run it again until it says `Valid`; then `rightton calculate FILE` gives the loads.
