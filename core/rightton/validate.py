@@ -544,6 +544,11 @@ def check_meaning(house: dict) -> list[Issue]:
         frac = [k for k in ("supply_leakage_frac", "return_leakage_frac") if k in d]
         if cfm and frac:
             error(where, "leakage is given both in cfm at 25 Pa and as fractions. Use one kind for both supply and return.")
+        if not cfm and not frac:
+            warn(where, "no duct leakage is given, so it is taken as zero, which understates duct loads for most "
+                           "existing systems. Give supply_leakage_cfm_at_25pa and return_leakage_cfm_at_25pa from a duct "
+                           "test, or supply_leakage_frac and return_leakage_frac as an estimate marked "
+                           '"confidence: estimated". Write 0 only if the ducts are all inside the conditioned space.')
         for i, seg in enumerate(d.get("segments", []) if isinstance(d.get("segments"), list) else []):
             if not isinstance(seg, dict):
                 continue

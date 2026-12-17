@@ -774,7 +774,8 @@ def _space_volumes(bldg: M.Building, h: dict, dflt, default) -> None:
             wall_heights = [fw.height_ft for fw in bldg.foundation_walls if fw.inside == space.id]
             height = max(wall_heights) if wall_heights else heights[kind_of[space.id]]
             space.volume_ft3 = area * height
-        default("space_height_ft", f'space "{space.id}" (volume {space.volume_ft3:.0f} ft3)', round(space.volume_ft3))
+        # Report the height used (the default's unit), with the volume it gives
+        default("space_height_ft", f'space "{space.id}" (volume {space.volume_ft3:.0f} ft3)', round(height, 1))
         if space.kind == "attic_vented" and space.vent_sla is None and space.vent_ach is None:
             default("vented_attic_vent_area_frac", f'space "{space.id}"')
         if space.kind == "crawlspace_vented" and space.vent_sla is None:
@@ -837,6 +838,8 @@ def _hvac(bldg: M.Building, h: dict, default, dflt) -> None:
         for d in duct_sets.get(system["id"], []):
             fracs = ("supply_leakage_frac" in d) or ("return_leakage_frac" in d)
             cfms = ("supply_leakage_cfm_at_25pa" in d) or ("return_leakage_cfm_at_25pa" in d)
+            if not fracs and not cfms:
+                default("duct_leakage_when_not_given", f"ducts {label(d)}")
             if fracs and cfms:
                 raise HouseFileError(f"Ducts {label(d)}: give leakage either in cfm at 25 Pa or as fractions, not both.")
             if fracs:
@@ -859,6 +862,8 @@ def _hvac(bldg: M.Building, h: dict, default, dflt) -> None:
                     area = per_ft2 * served_area * seg["share_of_ducts_frac"]
                 r_eff = seg.get("effective_r_value_hr_ft2_f_btu")
                 if r_eff is None:
+                    if "insulation_r_value_hr_ft2_f_btu" not in seg:
+                        default("duct_insulation_when_not_given", where)
                     f_rect = default("duct_rectangular_fraction", where)[seg["type"]]
                     r_eff = duct_math.duct_effective_r_value(seg.get("insulation_r_value_hr_ft2_f_btu", 0.0),
                                                              seg["type"], f_rect)

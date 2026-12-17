@@ -1,4 +1,4 @@
-# RightTon house file format, version 1.0
+# RightTon house file format, version 1.x
 
 A RightTon house file describes one house for heating and cooling load calculation.
 It is an open format: any tool may write or edit it (a CAD exporter, the RightTon
@@ -937,6 +937,8 @@ so it follows them; if you type `humidity_difference_gr_lb` yourself, it no long
 | `duct_supply_area_per_floor_area` | 0.27 | ft2 of duct per ft2 of floor served | a supply duct segment has share_of_ducts_frac instead of surface_area_ft2 | default | OpenStudio-HPXML defaults.rb (commit fb18723) get_duct_surface_area, based on ASHRAE Standard 152 |
 | `duct_return_area_per_floor_area_per_return` | 0.05 | ft2 of duct per ft2 of floor served, per return grille (at most 0.25) | a return duct segment has share_of_ducts_frac instead of surface_area_ft2 | default | OpenStudio-HPXML defaults.rb (commit fb18723) get_duct_surface_area, based on ASHRAE Standard 152 |
 | `duct_rectangular_fraction` | {"supply": 0.25, "return": 1.0} | fraction of duct length that is rectangular | a duct segment gives insulation_r_value_hr_ft2_f_btu (nominal) instead of an effective R-value | default | OpenStudio-HPXML defaults.rb (commit fb18723) |
+| `duct_leakage_when_not_given` | 0.0 | cfm at 25 Pa to outside (supply and return) | a ducts entry gives no supply or return leakage | default | RightTon: no sourced default yet, so leakage that is not given is taken as zero. This understates duct loads for most existing duct systems; give a duct test result, or an estimate marked as estimated. [CONFIRM] a published default. |
+| `duct_insulation_when_not_given` | 0.0 | hr-ft2-F/Btu (nominal insulation R-value) | a duct segment gives neither insulation_r_value_hr_ft2_f_btu nor effective_r_value_hr_ft2_f_btu | default | RightTon: taken as uninsulated (bare duct), the cautious direction. |
 | `vented_attic_vent_area_frac` | 0.003333 | ft2 of vent per ft2 of attic floor | a vented attic has no vent_area_per_floor_area_frac | default | OpenStudio-HPXML defaults.rb (commit fb18723): 1/300 |
 | `vented_crawlspace_vent_area_frac` | 0.006667 | ft2 of vent per ft2 of crawlspace floor | a vented crawlspace has no vent_area_per_floor_area_frac | default | OpenStudio-HPXML defaults.rb (commit fb18723): 1/150 |
 | `space_height_ft` | {"unconditioned_basement": 8.0, "vented_crawlspace": 3.0, "unvented_crawlspace": 3.0, "garage": 8.0} | ft | a space has no volume_ft3: volume = floor area of its slab or floor x this height (attics: footprint x height / 3 from roof pitch) | default | OpenStudio-HPXML defaults.rb (commit fb18723) / geometry.rb |

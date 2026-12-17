@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://rightton.github.io/rightton/schema/rightton-house.schema.json",
  "title": "RightTon house file",
- "description": "A house described for heating and cooling load calculation. US units only; every quantity carries its unit in its field name. Version 1.1.",
+ "description": "A house described for heating and cooling load calculation. US units only; every quantity carries its unit in its field name. The version is in format_version.",
  "type": "object",
  "required": [
   "format_version",

@@ -156,6 +156,20 @@
    "source": "OpenStudio-HPXML defaults.rb (commit fb18723)",
    "confidence": "default"
   },
+  "duct_leakage_when_not_given": {
+   "value": 0.0,
+   "unit": "cfm at 25 Pa to outside (supply and return)",
+   "applies_when": "a ducts entry gives no supply or return leakage",
+   "source": "RightTon: no sourced default yet, so leakage that is not given is taken as zero. This understates duct loads for most existing duct systems; give a duct test result, or an estimate marked as estimated. [CONFIRM] a published default.",
+   "confidence": "default"
+  },
+  "duct_insulation_when_not_given": {
+   "value": 0.0,
+   "unit": "hr-ft2-F/Btu (nominal insulation R-value)",
+   "applies_when": "a duct segment gives neither insulation_r_value_hr_ft2_f_btu nor effective_r_value_hr_ft2_f_btu",
+   "source": "RightTon: taken as uninsulated (bare duct), the cautious direction.",
+   "confidence": "default"
+  },
   "vented_attic_vent_area_frac": {
    "value": 0.003333,
    "unit": "ft2 of vent per ft2 of attic floor",
