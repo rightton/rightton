@@ -160,7 +160,8 @@ def test_missing_duct_leakage_warns_and_is_listed_as_assumed(capsys, tmp_path):
     assert code == 0 and any("no duct leakage is given" in i["message"] for i in doc["issues"])
     code, doc = run_json(capsys, "calculate", str(f))
     assumed = {a["name"]: a["value"] for a in doc["baseline"]["defaults_used"]}
-    assert assumed["duct_leakage_when_not_given"] == 0.0
+    assert assumed["duct_leakage_when_not_given"] == 0.2
+    assert assumed["duct_leakage_supply_share_when_not_given"] == 0.5
 
 
 def test_repeated_assumed_values_are_counted_not_repeated(capsys):

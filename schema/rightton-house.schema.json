@@ -2072,7 +2072,7 @@
        },
        "supply_leakage_cfm_at_25pa": {
         "$ref": "#/$defs/quantity",
-        "description": "Supply-side leakage to outside at 25 Pa.",
+        "description": "Supply-side leakage to outside at 25 Pa, from a duct leakage-to-outside test. If no leakage is given, 20% of system airflow (10% supply, 10% return) is assumed for the share of the ducts outside the conditioned envelope (a modeling default, listed under assumed values).",
         "x-unit": "cfm",
         "x-min": 0
        },
@@ -2113,7 +2113,7 @@
           },
           "location": {
            "type": "string",
-           "description": "Where the ducts run: the id of a room or space, or \"outdoors\". Ducts in a room or a conditioned space lose nothing to outside."
+           "description": "Where the ducts run: the id of a room or space, or \"outdoors\". Ducts in a room or a conditioned space are inside the conditioned envelope and lose nothing to outside. Use \"outdoors\" for a crawlspace open to outside on all sides (piers, no skirt): a vented-crawlspace space would be too warm."
           },
           "surface_area_ft2": {
            "$ref": "#/$defs/quantity",
@@ -2123,7 +2123,7 @@
           },
           "share_of_ducts_frac": {
            "$ref": "#/$defs/quantity",
-           "description": "Alternative to surface_area_ft2: share of this system's supply (or return) ducts that is in this location; area is then estimated from the floor area served.",
+           "description": "Alternative to surface_area_ft2: share of this system's supply (or return) ducts that is in this location; area is then estimated from the floor area served. Shares of one type add up to 1 or less; any share not listed counts as inside the conditioned envelope.",
            "x-unit": "0-1",
            "x-min": 0,
            "x-max": 1

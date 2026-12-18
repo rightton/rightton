@@ -704,7 +704,7 @@ The ducts of one HVAC system.
 | `name` |  | text | Name shown to people. |
 | `notes` |  | text | Free-form note. Never used in the calculation. |
 | `system` | yes | id | Id of the hvac system these ducts belong to. |
-| `supply_leakage_cfm_at_25pa` |  | number (cfm, at least 0) | Supply-side leakage to outside at 25 Pa. |
+| `supply_leakage_cfm_at_25pa` |  | number (cfm, at least 0) | Supply-side leakage to outside at 25 Pa, from a duct leakage-to-outside test. If no leakage is given, 20% of system airflow (10% supply, 10% return) is assumed for the share of the ducts outside the conditioned envelope (a modeling default, listed under assumed values). |
 | `return_leakage_cfm_at_25pa` |  | number (cfm, at least 0) | Return-side leakage to outside at 25 Pa. |
 | `supply_leakage_frac` |  | number (0-1, 0 to 1) | Alternative: supply leakage as a share of system airflow. |
 | `return_leakage_frac` |  | number (0-1, 0 to 1) | Alternative: return leakage as a share of system airflow. |
@@ -717,9 +717,9 @@ Ducts of one kind in one location.
 | Field | Required | Type and unit | Meaning |
 | --- | --- | --- | --- |
 | `type` | yes | one of: `supply`, `return` | Supply or return. |
-| `location` | yes | text | Where the ducts run: the id of a room or space, or "outdoors". Ducts in a room or a conditioned space lose nothing to outside. |
+| `location` | yes | text | Where the ducts run: the id of a room or space, or "outdoors". Ducts in a room or a conditioned space are inside the conditioned envelope and lose nothing to outside. Use "outdoors" for a crawlspace open to outside on all sides (piers, no skirt): a vented-crawlspace space would be too warm. |
 | `surface_area_ft2` |  | number (ft2, at least 0) | Duct surface area in this location. |
-| `share_of_ducts_frac` |  | number (0-1, 0 to 1) | Alternative to surface_area_ft2: share of this system's supply (or return) ducts that is in this location; area is then estimated from the floor area served. |
+| `share_of_ducts_frac` |  | number (0-1, 0 to 1) | Alternative to surface_area_ft2: share of this system's supply (or return) ducts that is in this location; area is then estimated from the floor area served. Shares of one type add up to 1 or less; any share not listed counts as inside the conditioned envelope. |
 | `insulation_r_value_hr_ft2_f_btu` |  | number (hr-ft2-F/Btu, at least 0) | Nominal R-value printed on the duct insulation (0 for bare ducts). Converted to an effective value. |
 | `effective_r_value_hr_ft2_f_btu` |  | number (hr-ft2-F/Btu, at least 0) | Alternative: effective R-value including air films. |
 
@@ -937,7 +937,8 @@ so it follows them; if you type `humidity_difference_gr_lb` yourself, it no long
 | `duct_supply_area_per_floor_area` | 0.27 | ft2 of duct per ft2 of floor served | a supply duct segment has share_of_ducts_frac instead of surface_area_ft2 | default | OpenStudio-HPXML defaults.rb (commit fb18723) get_duct_surface_area, based on ASHRAE Standard 152 |
 | `duct_return_area_per_floor_area_per_return` | 0.05 | ft2 of duct per ft2 of floor served, per return grille (at most 0.25) | a return duct segment has share_of_ducts_frac instead of surface_area_ft2 | default | OpenStudio-HPXML defaults.rb (commit fb18723) get_duct_surface_area, based on ASHRAE Standard 152 |
 | `duct_rectangular_fraction` | {"supply": 0.25, "return": 1.0} | fraction of duct length that is rectangular | a duct segment gives insulation_r_value_hr_ft2_f_btu (nominal) instead of an effective R-value | default | OpenStudio-HPXML defaults.rb (commit fb18723) |
-| `duct_leakage_when_not_given` | 0.0 | cfm at 25 Pa to outside (supply and return) | a ducts entry gives no supply or return leakage | default | RightTon: no sourced default yet, so leakage that is not given is taken as zero. This understates duct loads for most existing duct systems; give a duct test result, or an estimate marked as estimated. [CONFIRM] a published default. |
+| `duct_leakage_when_not_given` | 0.2 | fraction of system airflow leaking to outside (supply and return together), scaled by the share of the ducts outside the conditioned envelope | a ducts entry gives no supply or return leakage | default | ResStock modeling default, not a measurement: Duct Leakage and Insulation.tsv (project_national, develop branch, read 2026-12-17) gives ducts in attics, crawlspaces, unheated basements and garages 10%, 20% or 30% leakage to outside with weights 0.26, 0.47 and 0.27 (mean 20.1%) for every vintage, and 0% for ducts entirely in conditioned space. ResStock cites Lucas and Cole (PNNL, 2009), a code-impact study, not a field survey. A duct leakage-to-outside test replaces it. |
+| `duct_leakage_supply_share_when_not_given` | 0.5 | fraction of the assumed leakage that is on the supply side | a ducts entry gives no supply or return leakage | default | OpenStudio-HPXML BuildResidentialHPXML/measure.rb (master, read 2026-12-18): supply_leakage_fraction = 0.5 when not given. |
 | `duct_insulation_when_not_given` | 0.0 | hr-ft2-F/Btu (nominal insulation R-value) | a duct segment gives neither insulation_r_value_hr_ft2_f_btu nor effective_r_value_hr_ft2_f_btu | default | RightTon: taken as uninsulated (bare duct), the cautious direction. |
 | `vented_attic_vent_area_frac` | 0.003333 | ft2 of vent per ft2 of attic floor | a vented attic has no vent_area_per_floor_area_frac | default | OpenStudio-HPXML defaults.rb (commit fb18723): 1/300 |
 | `vented_crawlspace_vent_area_frac` | 0.006667 | ft2 of vent per ft2 of crawlspace floor | a vented crawlspace has no vent_area_per_floor_area_frac | default | OpenStudio-HPXML defaults.rb (commit fb18723): 1/150 |

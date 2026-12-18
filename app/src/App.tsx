@@ -344,9 +344,9 @@ function Editors({ page, ctx, lib, out, sub, setSub, doc, pickEpw, go }: {
           intro: "Fans that ventilate the whole house on a schedule (not bath or kitchen spot fans).",
           summary: (v) => `${pretty(v.type as string)} · ${fmt(num(v.airflow_cfm))} cfm`, newItem: (_t, id) => ({ id, name: "Ventilation fan", type: "exhaust", airflow_cfm: 50 }) })}
         {sub.air === "ducts" && section({ title: "Ducts", singular: "duct system", path: ["air", "ducts"], schema: prop("air", "ducts"),
-          intro: "Where the ducts run and how leaky they are. Ducts inside rooms or a sealed attic lose nothing to outside.",
+          intro: "Where the ducts run and how leaky they are. Add a segment for each place the ducts run, with the share of the ducts there; a share not listed counts as inside the house. Ducts in rooms or a conditioned space lose nothing to outside. An attic is inside only if the insulation is at the roof deck and it has no vents. A crawlspace open to outside on all sides is \"outdoors\". With no leakage given, 20% of the airflow is assumed to leak to outside for the share outside; a duct leakage test replaces it.",
           summary: (d) => `${nameOf(d.system)} · ${(d.segments as Json[] | undefined)?.length ?? 0} segment(s)`,
-          primary: ["supply_leakage_cfm_at_25pa", "return_leakage_cfm_at_25pa"],
+          primary: ["supply_leakage_cfm_at_25pa", "return_leakage_cfm_at_25pa", "supply_leakage_frac", "return_leakage_frac"],
           newItem: (_t, id) => ({ id, system: first(["hvac", "systems"]) ?? "", segments: [{ type: "supply", location: first(["spaces"]) ?? "outdoors", share_of_ducts_frac: 1, insulation_r_value_hr_ft2_f_btu: 6 }, { type: "return", location: first(["spaces"]) ?? "outdoors", share_of_ducts_frac: 1, insulation_r_value_hr_ft2_f_btu: 6 }] }),
           extra: (d, setD) => {
             const segs = (Array.isArray(d.segments) ? d.segments : []) as Obj[];

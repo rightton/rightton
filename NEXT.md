@@ -105,8 +105,11 @@ load ranges in the core and the results view. What is left in this group:
   what was done:
   - **Duct leakage not given was silently taken as zero** (and duct insulation as none), in the app too.
     Now `validate` warns and both show under assumed values (`duct_leakage_when_not_given`,
-    `duct_insulation_when_not_given` in data/defaults.json). Still open: a sourced default duct leakage
-    for existing systems [CONFIRM], and varying duct leakage in the load ranges (it is not varied now).
+    `duct_insulation_when_not_given` in data/defaults.json). Since 2026-12-18 the default is 20% of system
+    airflow to outside (ResStock mean, a modeling default, not a measurement), split 50/50 supply/return,
+    scaled by the share of the ducts outside the conditioned envelope. Still open: varying duct leakage in
+    the load ranges (it is not varied now), and checking the ResStock figure against field data (LBNL ResDB
+    and LBNL-6378 were not reachable from the build environment) [CONFIRM].
   - **Rooms that do not add up to the house's floor area are not caught**: the format has no total floor
     area to check against. `calculate` now prints the rooms' total and docs/CLI.md tells agents to check
     it. An optional stated total (and a validator warning) would need a format change.

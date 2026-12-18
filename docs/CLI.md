@@ -85,8 +85,10 @@ folder, without installing). It needs Python 3.10 or later; YAML house files nee
   have given (wall lengths by direction, which room a window is in, foundation wall height).
   Mark such values `confidence: estimated` (see the guide) and tell the person; `ranges`
   shows which inputs move the answer most.
-- **Ducts:** if no duct leakage is given it is taken as zero, which understates duct loads for
-  most older systems; `validate` warns about this. Ask whether a duct test was done.
+- **Ducts:** if no duct leakage is given, 20% of the system airflow is assumed to leak to outside,
+  scaled by the share of the ducts outside the conditioned envelope; `validate` warns and it is listed
+  under assumed values. Ask whether a duct leakage-to-outside test was done, and where the ducts run
+  (and what share is inside). An attic counts as inside only with insulation at the roof deck and no vents.
 - **Fix what `validate` reports, then validate again.** Do not edit numbers just to make a
   warning go away.
 - **Report ranges, not just one number**, when inputs were assumed: `rightton ranges`.

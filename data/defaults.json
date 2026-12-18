@@ -157,10 +157,17 @@
    "confidence": "default"
   },
   "duct_leakage_when_not_given": {
-   "value": 0.0,
-   "unit": "cfm at 25 Pa to outside (supply and return)",
+   "value": 0.2,
+   "unit": "fraction of system airflow leaking to outside (supply and return together), scaled by the share of the ducts outside the conditioned envelope",
    "applies_when": "a ducts entry gives no supply or return leakage",
-   "source": "RightTon: no sourced default yet, so leakage that is not given is taken as zero. This understates duct loads for most existing duct systems; give a duct test result, or an estimate marked as estimated. [CONFIRM] a published default.",
+   "source": "ResStock modeling default, not a measurement: Duct Leakage and Insulation.tsv (project_national, develop branch, read 2026-12-17) gives ducts in attics, crawlspaces, unheated basements and garages 10%, 20% or 30% leakage to outside with weights 0.26, 0.47 and 0.27 (mean 20.1%) for every vintage, and 0% for ducts entirely in conditioned space. ResStock cites Lucas and Cole (PNNL, 2009), a code-impact study, not a field survey. A duct leakage-to-outside test replaces it.",
+   "confidence": "default"
+  },
+  "duct_leakage_supply_share_when_not_given": {
+   "value": 0.5,
+   "unit": "fraction of the assumed leakage that is on the supply side",
+   "applies_when": "a ducts entry gives no supply or return leakage",
+   "source": "OpenStudio-HPXML BuildResidentialHPXML/measure.rb (master, read 2026-12-18): supply_leakage_fraction = 0.5 when not given.",
    "confidence": "default"
   },
   "duct_insulation_when_not_given": {

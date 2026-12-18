@@ -835,14 +835,24 @@ def _hvac(bldg: M.Building, h: dict, default, dflt) -> None:
             supply_rooms=list(system["supply_registers"]) if system.get("supply_registers") else None)
         served_area = sum(r.floor_area_ft2 for r in bldg.zone_rooms(system["zone"]))
         n_returns = max(len(system.get("returns", [])), 1)
+        units_used = set()
         for d in duct_sets.get(system["id"], []):
             fracs = ("supply_leakage_frac" in d) or ("return_leakage_frac" in d)
             cfms = ("supply_leakage_cfm_at_25pa" in d) or ("return_leakage_cfm_at_25pa" in d)
-            if not fracs and not cfms:
-                default("duct_leakage_when_not_given", f"ducts {label(d)}")
             if fracs and cfms:
                 raise HouseFileError(f"Ducts {label(d)}: give leakage either in cfm at 25 Pa or as fractions, not both.")
-            if fracs:
+            units_used.add("cfm25" if cfms else "fraction")
+            if len(units_used) > 1:
+                raise HouseFileError(f"System {label(system)}: its ducts entries give leakage in different units (cfm at "
+                                     "25 Pa and fractions, or a fraction assumed because none was given). Use one kind "
+                                     "for every ducts entry of a system.")
+            if not fracs and not cfms:
+                total = default("duct_leakage_when_not_given", f"ducts {label(d)}")
+                supply_share = default("duct_leakage_supply_share_when_not_given", f"ducts {label(d)}")
+                ds.leakage_units = "fraction"
+                ds.supply_leakage += total * supply_share * _share_outside(bldg, d["segments"], "supply")
+                ds.return_leakage += total * (1.0 - supply_share) * _share_outside(bldg, d["segments"], "return")
+            elif fracs:
                 ds.leakage_units = "fraction"
                 ds.supply_leakage += d.get("supply_leakage_frac", 0.0)
                 ds.return_leakage += d.get("return_leakage_frac", 0.0)
@@ -869,6 +879,31 @@ def _hvac(bldg: M.Building, h: dict, default, dflt) -> None:
                                                              seg["type"], f_rect)
                 ds.ducts.append(M.Duct(seg["type"], OUTSIDE_WORDS.get(seg["location"], seg["location"]), area, r_eff))
         bldg.distribution_systems.append(ds)
+
+
+def _share_outside(bldg: M.Building, segments: list, duct_type: str) -> float:
+    """Share (0-1) of a ducts entry's supply or return ducts that is outside the
+    conditioned envelope, that is, not in a room or conditioned space.
+
+    With share_of_ducts_frac on every segment of that type, it is the sum of the
+    shares outside (any share not listed counts as inside, as the engine gives it
+    no conduction loss). Otherwise it is the outside part of the surface area.
+    """
+    segs = [s for s in segments if s["type"] == duct_type]
+    if not segs:
+        return 0.0
+
+    def outside(seg):
+        loc = OUTSIDE_WORDS.get(seg["location"], seg["location"])
+        return not bldg.is_room(loc)
+
+    if all("surface_area_ft2" not in s for s in segs):
+        return min(sum(s["share_of_ducts_frac"] for s in segs if outside(s)), 1.0)
+    if any("surface_area_ft2" not in s for s in segs):
+        raise HouseFileError(f"{duct_type.capitalize()} duct segments mix surface_area_ft2 and share_of_ducts_frac, "
+                             "so the share outside the conditioned envelope is unclear. Use one kind, or give leakage.")
+    total = sum(s["surface_area_ft2"] for s in segs)
+    return sum(s["surface_area_ft2"] for s in segs if outside(s)) / total if total > 0 else 0.0
 
 
 # --- Conversion from engine inputs (used to convert the reference sample houses) ------

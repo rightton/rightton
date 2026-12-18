@@ -545,10 +545,11 @@ def check_meaning(house: dict) -> list[Issue]:
         if cfm and frac:
             error(where, "leakage is given both in cfm at 25 Pa and as fractions. Use one kind for both supply and return.")
         if not cfm and not frac:
-            warn(where, "no duct leakage is given, so it is taken as zero, which understates duct loads for most "
-                           "existing systems. Give supply_leakage_cfm_at_25pa and return_leakage_cfm_at_25pa from a duct "
-                           "test, or supply_leakage_frac and return_leakage_frac as an estimate marked "
-                           '"confidence: estimated". Write 0 only if the ducts are all inside the conditioned space.')
+            warn(where, "no duct leakage is given, so 20% of the system's airflow is assumed to leak to outside "
+                           "(10% supply, 10% return), scaled by the share of the ducts outside the conditioned envelope. "
+                           "This is a modeling default, not a measurement. A duct leakage-to-outside test gives the real "
+                           "value: enter it as supply_leakage_cfm_at_25pa and return_leakage_cfm_at_25pa, or give "
+                           "supply_leakage_frac and return_leakage_frac.")
         for i, seg in enumerate(d.get("segments", []) if isinstance(d.get("segments"), list) else []):
             if not isinstance(seg, dict):
                 continue
@@ -559,6 +560,17 @@ def check_meaning(house: dict) -> list[Issue]:
                                                  f"{known('rooms and spaces', places)}")
             if "surface_area_ft2" not in seg and "share_of_ducts_frac" not in seg:
                 error(seg_where, "needs surface_area_ft2, or share_of_ducts_frac to have the area estimated.")
+        segs = [s for s in d.get("segments", []) if isinstance(s, dict)] if isinstance(d.get("segments"), list) else []
+        for kind in ("supply", "return"):
+            shares = [s["share_of_ducts_frac"] for s in segs if s.get("type") == kind
+                      and isinstance(s.get("share_of_ducts_frac"), (int, float))]
+            if shares and sum(shares) > 1.001:
+                error(where, f"the {kind} segments' share_of_ducts_frac add up to {sum(shares):.2f}; they must not "
+                             "exceed 1.")
+            elif shares and sum(shares) < 0.999:
+                warn(where, f"the {kind} segments' share_of_ducts_frac add up to {sum(shares):.2f}. The other "
+                            f"{1 - sum(shares):.0%} is treated as inside the conditioned envelope, with no loss. "
+                            "Add a segment if it is somewhere else.")
     for e in _items(h, "equipment"):
         if e.get("room") is not None and e["room"] not in rooms and e["room"] not in conditioned_spaces:
             error(f"equipment > {label(e)} > room", f'"{e["room"]}" is not the id of a room or a conditioned space. '

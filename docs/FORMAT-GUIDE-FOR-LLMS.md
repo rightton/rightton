@@ -202,7 +202,12 @@ Paths: `air/infiltration/air_changes_per_hr_at_50pa`, `surfaces/north-wall/assem
   `stories_above_grade` 1, `shielding_class` 4, `building_type` detached, `site_shielding` normal.
 - **Ducts.** `supply_leakage_frac` / `return_leakage_frac` are fractions of the system airflow that leak to
   outside. `share_of_ducts_frac` is the share of that system's supply (or return) duct area in that
-  location; shares of one type add up to 1 or less (the rest is taken to be inside the rooms).
+  location; shares of one type add up to 1 or less (the rest is taken to be inside the rooms). If no leakage
+  is given, 20% of the system airflow (10% supply, 10% return) is assumed to leak to outside, scaled by the
+  share of the ducts outside the conditioned envelope; ducts entirely in rooms get none. Leave leakage out
+  rather than guessing; give it when a duct leakage-to-outside test was done. A crawlspace open to outside on
+  all sides is `outdoors`; an attic is inside the envelope only if the insulation is at the roof deck and it
+  has no vents (then make it a `conditioned` space or put the ducts in a room).
 - **Interior shading.** `coverage_frac` is the share of the glass area covered. `blinds_position` applies to
   blinds only.
 - **Ventilation** means fans that ventilate the whole house on a schedule. Bath and kitchen exhaust fans are
